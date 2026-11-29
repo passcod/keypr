@@ -1,0 +1,121 @@
+<!-- snapshot: Practice screen with the on-screen keyboard, guided mode, first visit -->
+<!-- captured: public/index.html at commit 28b41c4, 2026-11-29 -->
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Practice screen with the on-screen keyboard, guided mode, first visit</title>
+
+
+
+<style>@font-face{font-family:'Atkinson Hyperlegible';font-style:normal;font-weight:400;font-display:swap;src:url(../assets/fonts/atkinson-hyperlegible-400.woff2) format('woff2')}
+@font-face{font-family:'Atkinson Hyperlegible';font-style:normal;font-weight:700;font-display:swap;src:url(../assets/fonts/atkinson-hyperlegible-700.woff2) format('woff2')}
+@font-face{font-family:'Noto Music';font-style:normal;font-weight:400;font-display:block;src:url(../assets/fonts/noto-music-glyphs.woff2) format('woff2');unicode-range:U+266D,U+266F,U+1D11E,U+1D122}</style><style>
+/* VOICE: a quiet practice tool, like a keybr session for the stave — no fuss, just the next card.
+   IDEA: a sheet of manuscript paper resting on a piano's fallboard.
+   PICTURE: the stave with the current card, large, directly above a playable keyboard.
+   COLOUR and TYPE: paper white / ink black, felt red for misses, cobalt for hits; Atkinson Hyperlegible.
+   LAYOUT: stave, keys, then settings and the note-by-note mastery map below. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15171b);--ink:light-dark(#16181d,#ecebe7);--mute:light-dark(#646a73,#9aa0a8);--line:light-dark(#d9dce1,#2c3038);--band:light-dark(#f3f4f6,#1d2026);--ok:light-dark(#2451c4,#7ea3ff);--bad:light-dark(#cf2e3a,#ff6f78);--paper:light-dark(#ffffff,#1b1e23)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:980px;margin:0 auto;padding:16px max(4vw,14px) 40px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px}
+h1{font-size:clamp(24px,4vw,34px);line-height:1.05;margin:0;text-wrap:balance}
+.stats{display:flex;gap:16px;color:var(--mute);font-size:14px;flex-wrap:wrap}
+.stats b{color:var(--ink);font-variant-numeric:tabular-nums}
+.sheet{margin-top:14px;background:var(--paper);border:1px solid var(--line);border-radius:14px;position:relative}
+#staff{display:block;width:100%;height:clamp(150px,28vh,250px)}
+.banner{position:absolute;left:12px;top:10px;font-size:14px;color:var(--ok);font-weight:700}
+.kbwrap{margin-top:12px;overflow-x:auto;border-radius:10px;-webkit-overflow-scrolling:touch}
+#kb{position:relative;display:flex;height:clamp(130px,22vh,190px);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.w{flex:1 0 34px;background:#fbfbfa;border:1px solid #9aa0a8;border-left:0;border-radius:0 0 6px 6px;position:relative;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;font-size:13px;color:#6b7078}
+.w:first-child{border-left:1px solid #9aa0a8}
+.b{position:absolute;top:0;height:60%;background:#1c1d21;border-radius:0 0 5px 5px;z-index:2;box-shadow:0 2px 0 #000}
+#kb.off{pointer-events:none;opacity:.7}
+.startrow{margin-top:12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+#startBtn{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+button.link{border:0;background:none;text-decoration:underline;color:var(--mute);padding:0 6px}
+[hidden]{display:none!important}
+.w.ok,.b.ok{background:var(--ok)}.w.bad,.b.bad{background:var(--bad)}
+.w.ok,.w.bad{color:#fff}
+.band{background:var(--band);border-radius:14px;padding:16px;margin-top:18px}
+h2{font-size:20px;margin:0 0 10px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:10px 0}
+.row>span{width:8.5em;color:var(--mute);font-size:14px}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
+.note{font-size:14px;color:var(--mute);margin:6px 0 0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;margin:8px 0 14px}
+.tile{border-radius:8px;padding:6px 4px;text-align:center;font-size:14px;line-height:1.2;border:1px solid var(--line);background:var(--bg)}
+.tile small{display:block;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.tile.lock{opacity:.4;border-style:dashed}
+.tile .bar{height:4px;border-radius:2px;background:var(--line);margin-top:5px;overflow:hidden}
+.tile .bar i{display:block;height:100%;background:var(--ok)}
+.next{font-size:14px;color:var(--mute);margin:-4px 0 14px}
+#sync{font-size:13px;color:var(--mute)}
+@media (prefers-reduced-motion:no-preference){.w,.b{transition:background .12s}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Keypr</h1>
+    <div class="stats"><span>Session <b id="sN">0</b></span><span>Accuracy <b id="sA">–</b></span><span>Avg <b id="sT">–</b></span><span>Pool <b id="sP">5</b></span></div>
+  </header>
+  <div class="sheet"><div class="banner" id="banner"></div><svg id="staff" role="img" aria-label="Notes to play" viewBox="0 0 300 172" preserveAspectRatio="xMinYMid meet"><line x1="6" x2="294" y1="60" y2="60" style="stroke:var(--ink)" stroke-opacity=".75" stroke-width="1.3"></line><line x1="6" x2="294" y1="72" y2="72" style="stroke:var(--ink)" stroke-opacity=".75" stroke-width="1.3"></line><line x1="6" x2="294" y1="84" y2="84" style="stroke:var(--ink)" stroke-opacity=".75" stroke-width="1.3"></line><line x1="6" x2="294" y1="96" y2="96" style="stroke:var(--ink)" stroke-opacity=".75" stroke-width="1.3"></line><line x1="6" x2="294" y1="108" y2="108" style="stroke:var(--ink)" stroke-opacity=".75" stroke-width="1.3"></line><text x="7.5" y="106.5" font-size="49.2" style="fill:var(--ink)" font-family="'Noto Music','Apple Symbols','Segoe UI Symbol',serif">𝄞</text><line x1="114" x2="142" y1="120" y2="120" style="stroke:var(--ink)" stroke-width="1.4"></line><ellipse cx="128" cy="120" rx="8.64" ry="6" style="fill:var(--ink)"></ellipse><ellipse cx="128" cy="120" rx="4.32" ry="2.88" style="fill:var(--paper)" transform="rotate(-35 128 120)"></ellipse></svg></div>
+  <div class="startrow" id="startRow">
+    <button id="startBtn">Start listening</button>
+    <button id="kbOn" class="link" hidden="">Use the on-screen keyboard instead</button>
+    <span id="startSt" class="note"></span>
+  </div>
+  <div class="kbwrap" id="kbwrap"><div id="kb" style="min-width: 714px;"><div class="w" data-m="48">C3</div><div class="w" data-m="50"></div><div class="w" data-m="52"></div><div class="w" data-m="53"></div><div class="w" data-m="55"></div><div class="w" data-m="57"></div><div class="w" data-m="59"></div><div class="w" data-m="60">C4</div><div class="w" data-m="62"></div><div class="w" data-m="64"></div><div class="w" data-m="65"></div><div class="w" data-m="67"></div><div class="w" data-m="69"></div><div class="w" data-m="71"></div><div class="w" data-m="72">C5</div><div class="w" data-m="74"></div><div class="w" data-m="76"></div><div class="w" data-m="77"></div><div class="w" data-m="79"></div><div class="w" data-m="81"></div><div class="w" data-m="83"></div><div class="b" data-m="49" style="left:calc(1/21*100% - 1.4285714285714286%);width:2.857142857142857%"></div><div class="b" data-m="51" style="left:calc(2/21*100% - 1.4285714285714286%);width:2.857142857142857%"></div><div class="b" data-m="54" style="left:calc(4/21*100% - 1.4285714285714286%);width:2.857142857142857%"></div><div class="b" data-m="56" style="left:calc(5/21*100% - 1.4285714285714286%);width:2.857142857142857%"></div><div class="b" data-m="58" style="left:calc(6/21*100% - 1.4285714285714286%);width:2.857142857142857%"></div><div class="b" data-m="61" style="left:calc(8/21*100% - 1.4285714285714286%);width:2.857142857142857%"></div><div class="b" data-m="63" style="left:calc(9/21*100% - 1.4285714285714286%);width:2.857142857142857%"></div><div class="b" data-m="66" style="left:calc(11/21*100% - 1.4285714285714286%);width:2.857142857142857%"></div><div class="b" data-m="68" style="left:calc(12/21*100% - 1.4285714285714286%);width:2.857142857142857%"></div><div class="b" data-m="70" style="left:calc(13/21*100% - 1.4285714285714286%);width:2.857142857142857%"></div><div class="b" data-m="73" style="left:calc(15/21*100% - 1.4285714285714286%);width:2.857142857142857%"></div><div class="b" data-m="75" style="left:calc(16/21*100% - 1.4285714285714286%);width:2.857142857142857%"></div><div class="b" data-m="78" style="left:calc(18/21*100% - 1.4285714285714286%);width:2.857142857142857%"></div><div class="b" data-m="80" style="left:calc(19/21*100% - 1.4285714285714286%);width:2.857142857142857%"></div><div class="b" data-m="82" style="left:calc(20/21*100% - 1.4285714285714286%);width:2.857142857142857%"></div></div></div>
+  <p class="note" id="hint">Read the note, play it. Wrong notes show in red where you went; you stay on the note until you hit it.</p>
+
+  <section class="band">
+    <h2>Practice</h2>
+    <div class="row"><span>Mode</span><div class="seg" id="modeSeg"><button data-v="guided" aria-pressed="true">Guided</button><button data-v="custom" aria-pressed="false">Custom practice</button></div></div>
+    <p class="note" id="gInfo">Treble, 1 note per card, target 3 s per note. Bass joins when you have 8 treble notes (5 so far). Sharps and flats open per clef after its first 8 notes.</p>
+    <div id="customRows" hidden="">
+    <div class="row"><span>Stave</span><div class="seg" data-k="clef"><button data-v="t" aria-pressed="true">Treble (right hand)</button><button data-v="b" aria-pressed="false">Bass (left hand)</button><button data-v="tb" aria-pressed="false">Both, mixed</button></div></div>
+    <div class="row"><span>Notes per card</span><div class="seg" data-k="len"><button data-v="1" aria-pressed="true">1</button><button data-v="2" aria-pressed="false">2</button><button data-v="3" aria-pressed="false">3</button><button data-v="4" aria-pressed="false">4</button><button data-v="6" aria-pressed="false">6</button></div></div>
+    <div class="row"><span>Sharps &amp; flats</span><div class="seg" data-k="acc"><button data-v="0" aria-pressed="true">Off</button><button data-v="1" aria-pressed="false">On</button></div></div>
+    <div class="row"><span>Target per note</span><div class="seg" data-k="target"><button data-v="3000" aria-pressed="true">3 s</button><button data-v="2000" aria-pressed="false">2 s</button><button data-v="1500" aria-pressed="false">1.5 s</button><button data-v="1000" aria-pressed="false">1 s</button><button data-v="700" aria-pressed="false">0.7 s</button></div></div>
+    <div class="row"><span>Key labels</span><div class="seg" data-k="labels"><button data-v="none" aria-pressed="false">None</button><button data-v="c" aria-pressed="true">C only</button><button data-v="all" aria-pressed="false">All</button></div></div>
+    <div class="row"><span>Octave</span><div class="seg" data-k="oct"><button data-v="exact" aria-pressed="true">Exact key</button><button data-v="any" aria-pressed="false">Any octave</button></div></div>
+    <div class="row"><span>Sound</span><div class="seg" data-k="sound"><button data-v="1" aria-pressed="true">On</button><button data-v="0" aria-pressed="false">Off</button></div></div>
+    </div>
+  </section>
+
+  <section class="band">
+    <h2>Input</h2>
+    <div class="row"><span>Acoustic piano</span><button id="micBtn">Listen with mic</button><span id="micSt" class="note" style="width:auto;margin:0"></span></div>
+    <div class="row"><span>Mic sensitivity</span><div class="seg" data-k="mic"><button data-v="1" aria-pressed="false">Low (noisy room)</button><button data-v="2" aria-pressed="true">Medium</button><button data-v="3" aria-pressed="false">High (soft playing)</button></div></div>
+    <div class="row"><span>MIDI keyboard</span><button id="midiBtn">Connect</button><span id="midiSt" class="note" style="width:auto;margin:0"></span></div>
+    <div class="row"><span>On-screen keyboard</span><div class="seg" id="kbSeg"><button data-v="auto" aria-pressed="false">Only if needed</button><button data-v="on" aria-pressed="true">Always</button></div></div>
+    <details style="margin:8px 0"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center">Mic diagnostics</summary><p class="note" id="diag">Not listening.</p></details>
+  </section>
+
+  <section class="band">
+    <h2>Mastery map</h2>
+    <p class="note" style="margin-top:-4px">A new note unlocks when every unlocked note has 5+ tries, 85%+ first-try accuracy and an average under your target time. Weak and overdue notes come up more often.</p>
+    <div id="progress"><h2 style="font-size:17px">Treble <span class="note" style="font-weight:400">5 of 19 unlocked</span></h2><div class="tiles"><div class="tile" style="border-color:var(--line)">C4<small>new</small><div class="bar"><i style="width:0%"></i></div></div><div class="tile" style="border-color:var(--line)">E4<small>new</small><div class="bar"><i style="width:0%"></i></div></div><div class="tile" style="border-color:var(--line)">G4<small>new</small><div class="bar"><i style="width:0%"></i></div></div><div class="tile" style="border-color:var(--line)">D4<small>new</small><div class="bar"><i style="width:0%"></i></div></div><div class="tile" style="border-color:var(--line)">F4<small>new</small><div class="bar"><i style="width:0%"></i></div></div><div class="tile lock">A4<small>locked</small></div><div class="tile lock">B4<small>locked</small></div><div class="tile lock">C5<small>locked</small></div><div class="tile lock">D5<small>locked</small></div><div class="tile lock">E5<small>locked</small></div><div class="tile lock">F5<small>locked</small></div><div class="tile lock">G5<small>locked</small></div><div class="tile lock">B3<small>locked</small></div><div class="tile lock">A3<small>locked</small></div><div class="tile lock">A5<small>locked</small></div><div class="tile lock">B5<small>locked</small></div><div class="tile lock">C6<small>locked</small></div><div class="tile lock">G3<small>locked</small></div><div class="tile lock">F3<small>locked</small></div></div><p class="next">Next up: A4, once all 5 are mastered (0 are now).</p></div>
+    <details style="margin:8px 0"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center">Devices and backup</summary>
+      <p class="note" id="sync">Saved to the server.</p>
+      <div class="row"><span>Add a device</span><button id="pairBtn">Show pairing code</button><b id="pairCode" style="font:700 24px ui-monospace,monospace;letter-spacing:.15em"></b><span id="pairSt" class="note" style="width:auto;margin:0"></span></div>
+      <div class="row"><span>Join a save</span><input id="joinCode" size="8" maxlength="8" placeholder="CODE" autocapitalize="characters" autocomplete="off" style="font:700 18px ui-monospace,monospace;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);text-transform:uppercase"><button id="joinBtn">Join</button><span id="joinSt" class="note" style="width:auto;margin:0"></span></div>
+      <p class="note">Joining another device's save merges your progress on this device into it.</p>
+      <p class="note">Or copy progress by hand:</p>
+      <textarea id="xfer" rows="3" style="width:100%;font:14px ui-monospace,monospace;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px"></textarea>
+      <div class="row"><button id="copyBtn">Copy my progress</button><button id="loadBtn">Load pasted progress</button><span id="xferSt" class="note" style="width:auto;margin:0"></span></div>
+    </details>
+    <div class="row"><button id="resetBtn">Reset all progress</button></div>
+  </section>
+</div>
+
+
+
+</body></html>
