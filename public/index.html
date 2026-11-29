@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Keypr</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Music&text=%F0%9D%84%9E%F0%9D%84%A2%E2%99%AF%E2%99%AD&display=block">
@@ -255,6 +257,8 @@ $('joinBtn').addEventListener('click',async()=>{const st=$('joinSt');try{const r
 $('copyBtn').addEventListener('click',async()=>{const t=JSON.stringify(S);$('xfer').value=t;try{await navigator.clipboard.writeText(t);$('xferSt').textContent='Copied.'}catch(e){$('xfer').select();$('xferSt').textContent='Select all in the box and copy it.'}});
 $('loadBtn').addEventListener('click',()=>{try{const d=JSON.parse($('xfer').value);if(!d||d.v!==1||typeof d.st!=='object')throw 0;const keep=S.set;S=adopt(d);syncSeg();modeUI();kbRange='';buildKb();newCard();stats();save();$('xferSt').textContent='Loaded.'}catch(e){$('xferSt').textContent='That doesn’t look like drill progress.'}});
 // --- start
+// spec: INST#offline-use
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js');
 measure();ensureAcc(S);syncSeg();modeUI();buildKb();newCard();stats();uiInput();pull();
 if(navigator.permissions&&navigator.permissions.query)navigator.permissions.query({name:'microphone'}).then(p=>{if(p.state==='granted')startMic(true)}).catch(()=>{});
 Promise.race([document.fonts.load('40px "Noto Music"','𝄞𝄢♯♭'),new Promise(r=>setTimeout(r,2500))]).then(()=>{measure();drawStaff()}).catch(()=>{});
