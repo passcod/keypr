@@ -34,7 +34,7 @@ export const START_NOTES = 5, GL = [1, 2, 3, 4, 6];
 
 // --- the save
 // spec: PROG#shape
-export const fresh = () => ({v: 1, saved: 0, trial: 0, epoch: 0, mode: 'guided', g: {len: 1, tgt: 3000, hist: []}, unl: {t: START_NOTES, b: START_NOTES, ta: 0, ba: 0}, st: {}, intro: {}, set: {clef: 't', len: '1', acc: '0', target: '3000', labels: 'c', oct: 'exact', sound: '1', mic: '2'}});
+export const fresh = () => ({v: 1, saved: 0, trial: 0, epoch: 0, mode: 'guided', g: {len: 1, tgt: 3000, hist: []}, unl: {t: START_NOTES, b: START_NOTES, ta: 0, ba: 0}, st: {}, intro: {}, set: {clef: 't', len: '1', acc: '0', target: '3000', labels: 'c', oct: 'exact', err: 'restart', sound: '1', mic: '2'}});
 export function adopt(d) {
   const f = fresh(), o = Object.assign(f, d, {set: Object.assign(f.set, d.set || {}), g: Object.assign(f.g, d.g || {}), unl: Object.assign(f.unl, d.unl || {})});
   for (const c of ['t', 'b']) o.unl[c] = Math.max(o.unl[c], START_NOTES);
@@ -86,8 +86,9 @@ export const mastered = (S, k) => {
   return !!s && s.n >= 5 && s.a >= .85 && s.t <= tgt(S);
 };
 
+// An attempt that was not answered, such as one abandoned by a restart, is a failure with no time, and does not count down the note's introduction.
 // spec: MAST#statistics
-export function recordAttempt(S, k, ok, dt) {
+export function recordAttempt(S, k, ok, dt, answered = true) {
   const s = S.st[k] || (S.st[k] = {n: 0, c: 0, a: 0, t: 0, k: 0, last: 0});
   s.n++;
   if (ok) s.c++;
@@ -95,7 +96,7 @@ export function recordAttempt(S, k, ok, dt) {
   if (ok) s.t = s.t ? s.t + .25 * (dt - s.t) : dt;
   s.k = ok && dt <= tgt(S) ? s.k + 1 : 0;
   s.last = S.trial++;
-  if (S.intro[k] > 0) S.intro[k]--;
+  if (answered && S.intro[k] > 0) S.intro[k]--;
 }
 
 // Opens the next note of every track in use whose unlocked notes are all mastered.
@@ -148,6 +149,25 @@ export function compose(S, prev, rand = Math.random) {
 export function isCorrect(S, key, m) {
   const tm = parse(key).m;
   return eff(S).oct === 'any' ? ((m - tm) % 12 + 12) % 12 === 0 : m === tm;
+}
+
+// Whether a wrong key restarts the card, rather than the player keeping going on the current note.
+// Guided practice restarts below card length 6, custom practice follows its setting, and a card of one note never restarts.
+// spec: MODE#error-behaviour
+export function restartsOnWrong(S, card) {
+  if (card.items.length < 2) return false;
+  return S.mode === 'custom' ? S.set.err !== 'keep' : S.g.len < 6;
+}
+
+// After a restart pause the card goes back to its first note, keeping its notes, its wrong-key counts and hints,
+// and whether any wrong key was played on it, so that a replayed card is still not clean.
+// spec: CARD#restart
+export function replayCard(card, now) {
+  card.paused = false;
+  card.i = 0;
+  card.err = [];
+  card.ghost = null;
+  card.t0 = now;
 }
 
 // --- guided progression

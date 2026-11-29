@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {describe, test} from 'node:test';
 import {
   NAT, TR, accLadder, active, adopt, avail, compose, display, eff, ensureAcc, fresh, guidedProgress, isCorrect,
-  mastered, parse, pick, pool, recordAttempt, reset, tgt, unlockNext, unlockedOf, weight,
+  mastered, parse, pick, pool, recordAttempt, replayCard, reset, restartsOnWrong, tgt, unlockNext, unlockedOf, weight,
 } from '../public/logic.js';
 
 const near = (a, b, msg = '') => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b} ${msg}`);
@@ -683,6 +683,64 @@ describe('guided progression', () => {
     masterAll(S);
     for (const k of pool(S)) S.st[k].t = 2600;
     assert.deepEqual(finish(S, clean(12)).filter(Boolean), []);
+  });
+});
+
+describe('error behaviour', () => {
+  const card = n => ({items: Array(n).fill('t:C4')});
+
+  test('guided practice restarts below card length 6 and keeps going at 6', () => {
+    const S = fresh();
+    const at = len => { S.g.len = len; return restartsOnWrong(S, card(len)); };
+    assert.deepEqual([1, 2, 3, 4, 6].map(at), [false, true, true, true, false]);
+  });
+
+  test('a card of one note keeps going in both modes', () => {
+    const S = fresh();
+    assert.equal(restartsOnWrong(S, card(1)), false);
+    assert.equal(restartsOnWrong(custom(S), card(1)), false);
+  });
+
+  test('custom practice restarts unless the player chose to keep going', () => {
+    const S = custom(fresh());
+    S.set.len = '3';
+    assert.equal(restartsOnWrong(S, card(3)), true);
+    S.set.err = 'keep';
+    assert.equal(restartsOnWrong(S, card(3)), false);
+  });
+
+  test('a save with no error setting restarts the card', () => {
+    const S = adopt({mode: 'custom', set: {clef: 't'}});
+    assert.equal(S.set.err, 'restart');
+    assert.equal(restartsOnWrong(S, card(3)), true);
+  });
+
+  test('a replay returns to the first note and keeps the notes, miss counts and whether the card was wrong', () => {
+    const c = {items: ['t:C4', 't:E4', 't:G4'], i: 2, err: [false, false, true], miss: [0, 0, 2], hint: [false, false, true], ghost: {i: 2, m: 67}, wrong: true, paused: true};
+    replayCard(c, 500);
+    assert.equal(c.paused, false);
+    assert.equal(c.i, 0);
+    assert.deepEqual(c.err, []);
+    assert.equal(c.ghost, null);
+    assert.equal(c.t0, 500);
+    assert.deepEqual(c.items, ['t:C4', 't:E4', 't:G4']);
+    assert.deepEqual(c.miss, [0, 0, 2]);
+    assert.deepEqual(c.hint, [false, false, true]);
+    assert.equal(c.wrong, true);
+  });
+
+  test('an unanswered attempt is a failure with no time and leaves the introduction alone', () => {
+    const S = fresh();
+    S.st['t:C4'] = {n: 5, c: 5, a: 1, t: 800, k: 4, last: 0};
+    S.intro['t:C4'] = 3;
+    recordAttempt(S, 't:C4', false, 0, false);
+    const s = S.st['t:C4'];
+    assert.equal(s.n, 6);
+    assert.equal(s.c, 5);
+    near(s.a, .8);
+    assert.equal(s.t, 800);
+    assert.equal(s.k, 0);
+    assert.equal(S.intro['t:C4'], 3);
   });
 });
 

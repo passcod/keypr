@@ -85,6 +85,7 @@ button:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
     <div class="row"><span>Target per note</span><div class="seg" data-k="target"><button data-v="3000">3 s</button><button data-v="2000">2 s</button><button data-v="1500">1.5 s</button><button data-v="1000">1 s</button><button data-v="700">0.7 s</button></div></div>
     <div class="row"><span>Key labels</span><div class="seg" data-k="labels"><button data-v="none">None</button><button data-v="c">C only</button><button data-v="all">All</button></div></div>
     <div class="row"><span>Octave</span><div class="seg" data-k="oct"><button data-v="exact">Exact key</button><button data-v="any">Any octave</button></div></div>
+    <div class="row"><span>On a wrong key</span><div class="seg" data-k="err"><button data-v="restart">Restart the card</button><button data-v="keep">Keep going</button></div></div>
     <div class="row"><span>Sound</span><div class="seg" data-k="sound"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
     </div>
   </section>
@@ -115,7 +116,7 @@ button:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
   </section>
 </div>
 <script type="module">
-import {LET,SEMI,TR,parse,display,fresh,adopt,reset,merge,eff,tgt,avail,active,pool,unlockedOf,mastered,ensureAcc,recordAttempt,unlockNext,compose,isCorrect,guidedProgress} from './logic.js';
+import {LET,SEMI,TR,parse,display,fresh,adopt,reset,merge,eff,tgt,avail,active,pool,unlockedOf,mastered,ensureAcc,recordAttempt,unlockNext,compose,isCorrect,guidedProgress,restartsOnWrong,replayCard} from './logic.js';
 {
 let S=fresh();
 try{const l=JSON.parse(localStorage.getItem('ndrill')||'null');if(l&&l.v===1)S=adopt(l)}catch(e){}
@@ -125,20 +126,23 @@ const DBG=/[?&]debug\b/.test(location.search),dlog=(...a)=>{if(DBG)console.log(.
 const $=id=>document.getElementById(id);
 let card=null,sess={n:0,c:0,t:0};
 // spec: CARD#composition
-function newCard(){ensureAcc(S);buildKb();const items=compose(S,card&&card.items[card.items.length-1]);if(!items)return;card={items,i:0,t0:performance.now(),err:[],miss:[],ghost:null,hint:items.map(k=>S.intro[k]>0)};drawStaff()}
+function newCard(){ensureAcc(S);buildKb();const items=compose(S,card&&card.items[card.items.length-1]);if(!items)return;card={items,i:0,t0:performance.now(),err:[],miss:[],ghost:null,wrong:false,paused:false,hint:items.map(k=>S.intro[k]>0)};drawStaff()}
 // --- guided progression
 function guidedStep(clean){const msg=guidedProgress(S,clean);if(msg){showBanner(msg);save();renderGuided()}}
 function renderGuided(){const e=eff(S),T=+e.target/1000;$('gInfo').textContent=(e.clef==='tb'?'Treble and bass':'Treble')+', '+e.len+(e.len==='1'?' note':' notes')+' per card, target '+T+' s per note. '+(S.unl.t<8?'Bass joins when you have 8 treble notes ('+S.unl.t+' so far). ':'')+'Sharps and flats open per clef after its first 8 notes.'}
 // --- recording
 // spec: MAST#statistics
-function record(k,ok,dt){recordAttempt(S,k,ok,dt);sess.n++;if(ok){sess.c++;sess.t+=dt}checkUnlock();save()}
+function record(k,ok,dt,answered=true){recordAttempt(S,k,ok,dt,answered);sess.n++;if(ok){sess.c++;sess.t+=dt}checkUnlock();save()}
 // spec: MAST#unlocking
 function checkUnlock(){const opened=unlockNext(S);for(const{track,note}of opened)showBanner('New note unlocked: '+display(note)+' ('+TR[track].label.toLowerCase()+')');if(opened.length)buildKb()}
 let bt;function showBanner(t){$('banner').textContent=t;clearTimeout(bt);bt=setTimeout(()=>$('banner').textContent='',4000)}
 // --- input
-function play(m){sound(m);if(!card||card.i>=card.items.length)return;const k=card.items[card.i],ok=isCorrect(S,k,m);
- if(ok){const now=performance.now();record(k,!card.err[card.i],now-card.t0);flash(m,'ok');card.ghost=null;card.i++;card.t0=now;if(card.i>=card.items.length){if(S.mode==='guided')guidedStep(!card.err.some(Boolean));drawStaff();stats();const c=card;setTimeout(()=>{if(card===c)newCard()},240);return}}
- else{card.err[card.i]=true;card.miss[card.i]=(card.miss[card.i]||0)+1;if(card.miss[card.i]>=2)card.hint[card.i]=true;card.ghost={i:card.i,m};flash(m,'bad')}
+// spec: CARD#restart
+const RESTART_MS=700;
+function restartCard(k){record(k,false,0,false);const c=card;c.paused=true;setTimeout(()=>{if(card===c){replayCard(c,performance.now());drawStaff()}},RESTART_MS)}
+function play(m){sound(m);if(!card||card.paused||card.i>=card.items.length)return;const k=card.items[card.i],ok=isCorrect(S,k,m);
+ if(ok){const now=performance.now();record(k,!card.err[card.i],now-card.t0);flash(m,'ok');card.ghost=null;card.i++;card.t0=now;if(card.i>=card.items.length){if(S.mode==='guided')guidedStep(!card.wrong);drawStaff();stats();const c=card;setTimeout(()=>{if(card===c)newCard()},240);return}}
+ else{card.err[card.i]=true;card.wrong=true;card.miss[card.i]=(card.miss[card.i]||0)+1;if(card.miss[card.i]>=2)card.hint[card.i]=true;card.ghost={i:card.i,m};flash(m,'bad');if(restartsOnWrong(S,card))restartCard(k)}
  drawStaff();stats()}
 // --- glyph metrics (ink box measured on canvas, so any music font lines up)
 const GM={};function measure(){const cv=document.createElement('canvas');cv.width=cv.height=400;const x=cv.getContext('2d',{willReadFrequently:true});for(const ch of['𝄞','𝄢','♯','♭']){x.clearRect(0,0,400,400);x.font='200px "Noto Music","Apple Symbols","Segoe UI Symbol",serif';x.textBaseline='alphabetic';x.fillStyle='#000';x.fillText(ch,60,280);const d=x.getImageData(0,0,400,400).data;let t=400,b=-1,l=400,r=-1;for(let y=0;y<400;y++)for(let X=0;X<400;X++)if(d[(y*400+X)*4+3]>40){if(y<t)t=y;if(y>b)b=y;if(X<l)l=X;if(X>r)r=X}GM[ch]=b<0?null:{top:(t-280)/200,bot:(b-280)/200,l:(l-60)/200,r:(r-60)/200}}}
@@ -216,7 +220,7 @@ function renderProgress(){let h='';for(const t of active(S)){const T=TR[t],av=av
  $('progress').innerHTML=h}
 function syncSeg(){document.querySelectorAll('.seg[data-k]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',S.set[g.dataset.k]===b.dataset.v)))}
 function modeUI(){$('customRows').hidden=S.mode!=='custom';$('gInfo').hidden=S.mode!=='guided';document.querySelectorAll('#modeSeg button').forEach(b=>b.setAttribute('aria-pressed',S.mode===b.dataset.v));document.querySelectorAll('#kbSeg button').forEach(b=>b.setAttribute('aria-pressed',(dev.kb||'auto')===b.dataset.v));renderGuided()}
-document.querySelectorAll('.seg[data-k]').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.set[g.dataset.k]=b.dataset.v;ensureAcc(S);syncSeg();buildKb();if(g.dataset.k!=='sound'&&g.dataset.k!=='labels'&&g.dataset.k!=='oct'&&g.dataset.k!=='mic')newCard();stats();renderGuided();save()}));
+document.querySelectorAll('.seg[data-k]').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.set[g.dataset.k]=b.dataset.v;ensureAcc(S);syncSeg();buildKb();if(!['sound','labels','oct','mic','err'].includes(g.dataset.k))newCard();stats();renderGuided();save()}));
 $('modeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.mode=b.dataset.v;modeUI();newCard();stats();save()});
 $('kbSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;dev.kb=b.dataset.v;saveDev();modeUI();uiInput()});
 let armed=0;$('resetBtn').addEventListener('click',()=>{const b=$('resetBtn');if(!armed){armed=1;b.textContent='Tap again to erase everything';setTimeout(()=>{armed=0;b.textContent='Reset all progress'},3000);return}armed=0;b.textContent='Reset all progress';S=reset(S);kbRange='';buildKb();newCard();stats();save()});
