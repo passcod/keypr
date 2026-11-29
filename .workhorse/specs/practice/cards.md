@@ -30,10 +30,23 @@ A key is correct if its pitch equals the current note's pitch.
 Where the octave setting is any octave, a key is correct if its pitch class equals the current note's pitch class.
 
 When a correct key is played, the current note MUST advance, and the attempt MUST be recorded as specified by [MAST](mastery.md#statistics).
-The attempt MUST be recorded as a first-try success only if no wrong key was played for that note.
+The attempt MUST be recorded as a first-try success only if no wrong key was played during that attempt.
 
-When a wrong key is played, Keypr MUST keep the current note and MUST NOT advance.
-Keypr MUST draw the played pitch on the stave at the position of the current note, or beside it where the card has one note, in a colour that marks it as a miss, until the current note is answered.
+When a wrong key is played, Keypr MUST draw the played pitch on the stave at the position of the current note, or beside it where the card has one note, in a colour that marks it as a miss, and MUST then act on the practice mode's error behaviour, as specified by [MODE](modes.md#error-behaviour).
+A card of one note MUST behave as if the error behaviour were keep going.
+
+### Keep going
+
+Keypr MUST keep the current note and MUST NOT advance.
+The miss MUST stay drawn until the current note is answered.
+
+### Restart
+
+Keypr MUST record the current note's attempt as specified by [MAST](mastery.md#statistics), as abandoned.
+Keypr MUST leave the miss drawn for a short pause, and MUST then return the card to its first note, with no note counted as played.
+The first note MUST become the current note again when the pause ends, and its time MUST be measured from then.
+The card keeps its notes across a restart, and MUST NOT be replaced by a new card until it is completed.
+A note MUST keep its count of wrong keys across restarts of the card.
 
 ## Feedback
 

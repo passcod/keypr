@@ -128,6 +128,41 @@ describe('service worker', () => {
     await assert.rejects(respond(w, ORIGIN + '/never-seen.css'));
   });
 
+  test('the page and every module it imports are stored together by the first online load', async () => {
+    const html = await readFile('public/index.html', 'utf8');
+    const imports = [...html.matchAll(/from '\.\/([^']+)'/g)].map(m => '/' + m[1]);
+    assert.ok(imports.length > 0, 'the page imports a module');
+    const w = await loadWorker();
+    await respond(w, ORIGIN + '/');
+    for (const path of ['/', ...imports]) assert.ok(w.stores.get('keypr').has(ORIGIN + path), path);
+  });
+
+  test('when the module cannot be fetched, the page is answered from the stored pair, not a newer page', async () => {
+    const w = await loadWorker();
+    await respond(w, ORIGIN + '/');
+    w.net.tag = ' v2';
+    w.net.failing.add(ORIGIN + '/logic.js');
+    assert.equal(await respond(w, ORIGIN + '/'), 'network ' + ORIGIN + '/');
+    assert.equal(await respond(w, ORIGIN + '/logic.js'), 'network ' + ORIGIN + '/logic.js');
+  });
+
+  test('when the whole pair arrives, the newer pair is answered and stored', async () => {
+    const w = await loadWorker();
+    await respond(w, ORIGIN + '/');
+    w.net.tag = ' v2';
+    assert.equal(await respond(w, ORIGIN + '/logic.js'), 'network ' + ORIGIN + '/logic.js v2');
+    assert.equal(await respond(w, ORIGIN + '/'), 'network ' + ORIGIN + '/ v2');
+    assert.equal(await (await w.stores.get('keypr').get(ORIGIN + '/')).text(), 'network ' + ORIGIN + '/ v2');
+  });
+
+  test('offline, the page and the module are answered from the same stored pair', async () => {
+    const w = await loadWorker();
+    await install(w);
+    w.net.online = false;
+    assert.equal(await respond(w, ORIGIN + '/'), 'shell /');
+    assert.equal(await respond(w, ORIGIN + '/logic.js'), 'shell /logic.js');
+  });
+
   test('a failed response is not stored over the copy that worked', async () => {
     const w = await loadWorker();
     await respond(w, ORIGIN + '/logic.js');
@@ -153,7 +188,8 @@ describe('service worker', () => {
 async function loadWorker() {
   const listeners = {};
   const stores = new Map();
-  const net = {online: true, status: 200};
+  // tag marks the deployment a network response comes from; failing names URLs whose fetch throws
+  const net = {online: true, status: 200, tag: '', failing: new Set()};
   const self = {
     location: {origin: ORIGIN},
     addEventListener: (type, fn) => { listeners[type] = fn; },
@@ -167,13 +203,14 @@ async function loadWorker() {
       return {
         addAll: async urls => { for (const u of urls) map.set(new URL(u, ORIGIN).href, new Response('shell ' + u)); },
         put: async (req, res) => { map.set(req.url, res); },
-        match: async req => map.get(req.url),
+        // as a real cache does, each match is a new response, so reading one does not use up the stored copy
+        match: async req => map.get(req.url)?.clone(),
       };
     },
   };
   const fetch = async req => {
-    if (!net.online) throw new TypeError('network unavailable');
-    return new Response('network ' + req.url, {status: net.status});
+    if (!net.online || net.failing.has(req.url)) throw new TypeError('network unavailable');
+    return new Response('network ' + req.url + net.tag, {status: net.status});
   };
   const context = vm.createContext({self, caches, fetch, Request, Response, URL, Promise});
   vm.runInContext(await readFile('public/sw.js', 'utf8'), context);
