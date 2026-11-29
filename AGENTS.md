@@ -27,6 +27,11 @@ A bug fix does not, unless the bug existed because a spec was unclear or missing
 Write specs one sentence per line in the standards voice (the `spec-voice` skill has the rules), in Australian/NZ English.
 `npm run check` fails on a spec link or heading anchor that does not resolve, so deep links are safe to use.
 
+## Design
+
+`.workhorse/design/design-system.md` is the visual language, and `.workhorse/design/snapshots/` holds captures of the shipped screens to start mockups from.
+Changing how the screen looks means updating them too.
+
 ## Layout
 
 The client is one file, `public/index.html`, with no build step and no dependencies beyond web fonts.
