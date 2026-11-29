@@ -33,18 +33,36 @@ The time of an attempt MUST be measured from when the note became the current no
 A note is mastered when its `n` is at least 5, its `a` is at least 0.85 and its `t` is at most the target time.
 The target time is the current practice mode's target per note.
 
+## First level of mastery
+
+A note is at the first level of mastery when its progress toward mastery is at least one half.
+A note's progress is the product of three fractions, each limited to 1: its `n` over 5, its `a` over 0.9, and the target time over its `t`, which is 1 while no time has been measured.
+A note with no statistics has no progress.
+
 ## Pool
 
-The pool is the set of unlocked notes of every track in use.
+The pool is the introduced notes of every track in use.
 A track is in use according to the practice mode, as specified by [MODE](modes.md).
 
 ## Unlocking
 
-After each attempt, for each track in use that still has locked notes, Keypr MUST unlock the next note of the track if every unlocked note of the track is mastered.
-Keypr MUST unlock at most one note of a track per attempt.
-When a note is unlocked, Keypr SHOULD tell the player its name.
+A note is unlocked when a group opens it.
+A group is the next natural of one clef in use, with the accidentals that [NOTE](notes.md#accidental-tracks) attaches to it.
+Keypr MUST open a group only when no unlocked note of a track in use is waiting to be introduced and every introduced note of a track in use is mastered.
+Keypr MUST open the group of the clef in use with the fewest unlocked naturals, the treble clef on a tie.
+Keypr MUST open at most one group per attempt.
 
-A newly unlocked note is introduced: for its first three showings, [CARD](cards.md#feedback) shows its name, and selection favours it.
+## Introduction
+
+An unlocked note is waiting until it is introduced.
+A note is introduced once it is picked for introduction, and a note with statistics is introduced too.
+Keypr MUST open a due group before it introduces a note, so that the first note of a new group can be introduced on the same attempt.
+Keypr MUST introduce a waiting note of a track in use, picked at random, only once every introduced note of a track in use is at the first level of mastery.
+Keypr MUST introduce at most one note per attempt.
+When a note is introduced, Keypr SHOULD tell the player its name.
+
+An introduced note is in the pool.
+For its first three showings, [CARD](cards.md#feedback) shows its name, and selection favours it.
 Keypr MUST count a showing down when the note is answered.
 
 ## Selection

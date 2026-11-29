@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import {describe, test} from 'node:test';
 import {
-  NAT, TR, accLadder, active, adopt, avail, compose, display, eff, ensureAcc, fresh, guidedProgress, isCorrect,
-  mastered, parse, pick, pool, recordAttempt, replayCard, reset, restartsOnWrong, tgt, unlockNext, unlockedOf, weight,
+  BASS_AT, NAT, TR, accLadder, active, adopt, avail, compose, display, eff, fresh, guidedProgress, isCorrect,
+  mastered, parse, pick, pool, progress, recordAttempt, replayCard, reset, restartsOnWrong, tgt, unlockNext, unlockedOf, weight,
 } from '../public/logic.js';
 
 const near = (a, b, msg = '') => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b} ${msg}`);
@@ -11,7 +11,10 @@ const near = (a, b, msg = '') => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not 
 const seeded = seed => () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
 
 const stat = (o = {}) => ({n: 10, c: 10, a: 1, t: 500, k: 3, last: 0, ...o});
-const masterAll = S => { for (const k of pool(S)) S.st[k] = stat(); };
+// every unlocked note in use, introduced and mastered
+const unlockedIn = S => active(S).flatMap(t => unlockedOf(S, t));
+const introduceAll = S => { for (const k of unlockedIn(S)) S.intro[k] ??= 0; };
+const masterAll = S => { introduceAll(S); for (const k of unlockedIn(S)) S.st[k] = stat(); };
 const custom = (S, set = {}) => { S.mode = 'custom'; Object.assign(S.set, set); return S; };
 
 describe('notes and tracks', () => {
@@ -54,8 +57,8 @@ describe('notes and tracks', () => {
     }
   });
 
-  test('a fresh save has five notes of each natural track unlocked and none of the accidental tracks', () => {
-    assert.deepEqual(fresh().unl, {t: 5, b: 5, ta: 0, ba: 0});
+  test('a fresh save has five treble naturals unlocked, and no bass or accidental notes', () => {
+    assert.deepEqual(fresh().unl, {t: 5, b: 0, ta: 0, ba: 0});
   });
 
   test('an accidental track offers only notes whose natural is unlocked in the same clef', () => {
@@ -71,29 +74,14 @@ describe('notes and tracks', () => {
   test('unlockedOf gives note keys, naturals first in track order', () => {
     const S = fresh();
     assert.deepEqual(unlockedOf(S, 't'), ['t:C4', 't:E4', 't:G4', 't:D4', 't:F4']);
+    S.unl.b = 5;
     assert.deepEqual(unlockedOf(S, 'b'), ['b:C3', 'b:E3', 'b:G3', 'b:D3', 'b:F3']);
   });
 
-  test('bringing an accidental track into use unlocks its first two notes', () => {
-    const S = custom(fresh(), {acc: '1'});
-    assert.equal(S.unl.ta, 0);
-    ensureAcc(S);
-    assert.equal(S.unl.ta, 2);
-    assert.deepEqual(unlockedOf(S, 'ta'), ['t:C#4', 't:Eb4']);
-    assert.equal(S.unl.ba, 0, 'a clef not in use is left alone');
-  });
-
-  test('ensureAcc does not lower an accidental track that has more unlocked', () => {
-    const S = custom(fresh(), {acc: '1'});
-    S.unl.ta = 4;
-    ensureAcc(S);
-    assert.equal(S.unl.ta, 4);
-  });
-
-  test('adopt fills missing members and lifts the natural tracks to five notes', () => {
+  test('adopt fills missing members and lifts the treble naturals to five notes', () => {
     const o = adopt({v: 1, unl: {t: 2}, g: {len: 3}, set: {clef: 'b'}, epoch: 4});
     assert.equal(o.unl.t, 5);
-    assert.equal(o.unl.b, 5);
+    assert.equal(o.unl.b, 0);
     assert.equal(o.unl.ta, 0);
     assert.equal(o.g.len, 3);
     assert.equal(o.g.tgt, 3000);
@@ -111,18 +99,20 @@ describe('notes and tracks', () => {
 });
 
 describe('practice modes', () => {
-  test('guided practice uses treble until eight treble notes are unlocked, then both clefs', () => {
+  test('guided practice uses treble until twelve treble notes are unlocked, then both clefs', () => {
     const S = fresh();
     assert.equal(eff(S).clef, 't');
     assert.deepEqual(active(S), ['t']);
     S.unl.t = 8;
+    assert.equal(eff(S).clef, 't', 'eight treble notes are not yet enough for bass');
+    S.unl.t = BASS_AT;
     assert.equal(eff(S).clef, 'tb');
     assert.deepEqual(active(S), ['t', 'ta', 'b']);
   });
 
   test('guided practice opens a clef\'s accidentals once eight of its naturals are unlocked', () => {
     const S = fresh();
-    S.unl.t = 8;
+    S.unl.t = BASS_AT;
     S.unl.b = 8;
     assert.deepEqual(active(S), ['t', 'ta', 'b', 'ba']);
   });
@@ -149,12 +139,20 @@ describe('practice modes', () => {
     assert.deepEqual(active(S), ['t', 'b']);
   });
 
-  test('the pool is the unlocked notes of every track in use', () => {
+  test('the pool is the introduced notes of every track in use', () => {
     const S = fresh();
+    assert.deepEqual(pool(S), [], 'nothing is introduced yet');
+    introduceAll(S);
     assert.deepEqual(pool(S), unlockedOf(S, 't'));
     S.unl.t = 8;
-    S.unl.ta = 2;
-    assert.deepEqual(pool(S), [...unlockedOf(S, 't'), 't:C#4', 't:Eb4', ...unlockedOf(S, 'b')]);
+    S.unl.ta = 3;
+    S.unl.b = 5;
+    S.mode = 'custom';
+    S.set.clef = 'tb';
+    S.set.acc = '1';
+    assert.deepEqual(pool(S), unlockedOf(S, 't').slice(0, 5), 'waiting notes stay out of the pool');
+    introduceAll(S);
+    assert.deepEqual(pool(S), [...unlockedOf(S, 't'), ...unlockedOf(S, 'ta'), ...unlockedOf(S, 'b')]);
   });
 
   test('changing mode keeps statistics and unlocked notes', () => {
@@ -314,67 +312,88 @@ describe('mastery', () => {
 });
 
 describe('unlocking', () => {
-  test('the next note opens when every unlocked note of the track is mastered', () => {
+  const first = () => 0, last = () => 0.999;
+  // a note at a given first-try accuracy with enough attempts for that accuracy to be the limit on its progress
+  const at = (S, k, a) => { S.st[k] = stat({n: 5, a}); };
+
+  test('a fresh save introduces one of its five treble naturals, picked at random', () => {
+    const S = fresh();
+    assert.deepEqual(unlockNext(S, first), [{track: 't', note: 'C4'}]);
+    assert.equal(S.intro['t:C4'], 3);
+    assert.deepEqual(pool(S), ['t:C4']);
+    assert.deepEqual(unlockNext(fresh(), last), [{track: 't', note: 'F4'}]);
+  });
+
+  test('the next waiting note is introduced once the introduced notes reach the first level', () => {
+    const S = fresh();
+    unlockNext(S, first);
+    at(S, 't:C4', .4);
+    assert.deepEqual(unlockNext(S, first), [], 'progress is 0.44, below one half');
+    at(S, 't:C4', .46);
+    assert.deepEqual(unlockNext(S, first), [{track: 't', note: 'E4'}]);
+  });
+
+  test('at most one note is introduced per attempt', () => {
+    const S = fresh();
+    unlockNext(S, first);
+    at(S, 't:C4', .46);
+    assert.deepEqual(unlockNext(S, first), [{track: 't', note: 'E4'}]);
+    assert.deepEqual(unlockNext(S, first), [], 'E4 has no progress yet');
+    assert.equal(S.unl.t, 5, 'no group opens while notes wait');
+  });
+
+  test('a group opens once every introduced note is mastered and none is waiting', () => {
     const S = fresh();
     masterAll(S);
-    const opened = unlockNext(S);
-    assert.deepEqual(opened, [{track: 't', note: 'A4'}]);
+    assert.deepEqual(unlockNext(S, first), [{track: 't', note: 'A4'}]);
     assert.equal(S.unl.t, 6);
     assert.equal(S.intro['t:A4'], 3);
   });
 
-  test('nothing opens while one unlocked note is not mastered', () => {
+  test('no group opens while an introduced note is not yet mastered', () => {
     const S = fresh();
     masterAll(S);
-    S.st['t:G4'].n = 4;
-    assert.deepEqual(unlockNext(S), []);
+    S.st['t:G4'] = stat({a: .8});
+    assert.deepEqual(unlockNext(S, first), []);
     assert.equal(S.unl.t, 5);
-    assert.deepEqual(S.intro, {});
+    assert.equal(Object.keys(S.intro).length, 5, 'nothing new is introduced');
   });
 
-  test('nothing opens for a note never answered', () => {
+  test('a clef not in use opens no group', () => {
     const S = fresh();
+    S.unl.b = 5;
     masterAll(S);
-    delete S.st['t:C4'];
-    assert.deepEqual(unlockNext(S), []);
+    assert.deepEqual(unlockNext(S, first), [{track: 't', note: 'A4'}]);
+    assert.equal(S.unl.b, 5);
   });
 
-  test('at most one note of a track opens per attempt', () => {
-    const S = fresh();
+  test('the clef with fewer unlocked naturals opens next, and treble wins a tie', () => {
+    const S = custom(fresh(), {clef: 'tb'});
+    S.unl.b = 5;
     masterAll(S);
-    unlockNext(S);
-    assert.deepEqual(unlockNext(S), [], 'the new note is not yet mastered');
+    assert.deepEqual(unlockNext(S, first), [{track: 't', note: 'A4'}]);
     assert.equal(S.unl.t, 6);
+    S.st['t:A4'] = stat();
+    assert.deepEqual(unlockNext(S, first), [{track: 'b', note: 'A3'}], 'bass is now the clef behind');
+    assert.equal(S.unl.b, 6);
+  });
+
+  test('a group\'s accidentals join with the natural that gives a clef eight, three at a time', () => {
+    const S = fresh();
+    S.unl.t = 7;
+    masterAll(S);
+    assert.deepEqual(unlockNext(S, first), [{track: 't', note: 'C5'}]);
+    assert.equal(S.unl.t, 8);
+    assert.equal(S.unl.ta, 3);
+    assert.deepEqual(unlockedOf(S, 'ta'), ['t:C#4', 't:Eb4', 't:G#4']);
   });
 
   test('a track whose notes are all unlocked opens no more', () => {
-    const S = fresh();
-    custom(S, {clef: 't', acc: '0'});
+    const S = custom(fresh(), {clef: 't', acc: '0'});
     S.unl.t = NAT.t.length;
     masterAll(S);
     assert.deepEqual(unlockNext(S), []);
     assert.equal(S.unl.t, NAT.t.length);
-  });
-
-  test('each track in use opens its own next note', () => {
-    const S = fresh();
-    S.unl.t = 8;
-    S.unl.b = 5;
-    S.unl.ta = 2;
-    masterAll(S);
-    const opened = unlockNext(S);
-    assert.deepEqual(opened, [{track: 't', note: 'D5'}, {track: 'ta', note: 'G#4'}, {track: 'b', note: 'A3'}]);
-    assert.deepEqual([S.unl.t, S.unl.ta, S.unl.b], [9, 3, 6]);
-    assert.equal(S.intro['t:G#4'], 3);
-  });
-
-  test('a track not in use does not open', () => {
-    const S = fresh();
-    S.unl.b = 5;
-    masterAll(S);
-    S.st['b:C3'] = stat();
-    unlockNext(S);
-    assert.equal(S.unl.b, 5);
   });
 
   test('an introduced note is favoured for its first showings and then not', () => {
@@ -388,6 +407,15 @@ describe('unlocking', () => {
     const with3 = weight(S, k);
     S.intro[k] = 0;
     near(with3 - weight(S, k), 3);
+  });
+
+  test('progress toward mastery is the product of attempts, accuracy and target over time, each at most one', () => {
+    const S = fresh();
+    assert.equal(progress(S, 't:C4'), 0, 'no statistics');
+    S.st['t:C4'] = stat({n: 5, a: .45, t: 6000});
+    near(progress(S, 't:C4'), .25);
+    S.st['t:C4'] = stat({n: 10, a: 1, t: 1000});
+    near(progress(S, 't:C4'), 1);
   });
 });
 
@@ -486,6 +514,7 @@ describe('selection', () => {
 
   test('the note to avoid is never chosen where there is another', () => {
     const S = fresh();
+    introduceAll(S);
     const counts = pickMany(S, pool(S), 3000, 't:G4');
     assert.equal(counts['t:G4'], undefined);
     assert.equal(Object.keys(counts).length, 4);
@@ -497,6 +526,7 @@ describe('selection', () => {
 
   test('every note in a pool is reachable', () => {
     const S = fresh();
+    introduceAll(S);
     const counts = pickMany(S, pool(S), 2000);
     assert.equal(Object.keys(counts).length, 5);
   });
@@ -504,8 +534,13 @@ describe('selection', () => {
 
 describe('cards', () => {
   test('a card holds as many notes as the practice mode\'s card length', () => {
-    for (const len of [1, 2, 3, 4, 6]) assert.equal(compose(custom(fresh(), {len: String(len)}), null, seeded(len)).length, len);
+    for (const len of [1, 2, 3, 4, 6]) {
+      const c = custom(fresh(), {len: String(len)});
+      introduceAll(c);
+      assert.equal(compose(c, null, seeded(len)).length, len);
+    }
     const S = fresh();
+    introduceAll(S);
     S.g.len = 4;
     assert.equal(compose(S, null).length, 4);
   });
@@ -513,6 +548,7 @@ describe('cards', () => {
   test('every note comes from the pool and shares the first note\'s clef', () => {
     const S = custom(fresh(), {clef: 'tb', len: '6'});
     S.unl.t = S.unl.b = 8;
+    introduceAll(S);
     const P = new Set(pool(S));
     const rand = seeded(7);
     const clefs = new Set();
@@ -527,6 +563,7 @@ describe('cards', () => {
 
   test('no note follows itself on a card', () => {
     const S = custom(fresh(), {len: '6'});
+    introduceAll(S);
     const rand = seeded(3);
     for (let i = 0; i < 300; i++) {
       const items = compose(S, null, rand);
@@ -536,6 +573,7 @@ describe('cards', () => {
 
   test('the first note differs from the previous card\'s last note where the pool offers another', () => {
     const S = fresh();
+    introduceAll(S);
     const rand = seeded(11);
     for (let i = 0; i < 300; i++) assert.notEqual(compose(S, 't:C4', rand)[0], 't:C4');
   });
@@ -543,9 +581,11 @@ describe('cards', () => {
   test('a one-note pool can only repeat', () => {
     const S = fresh();
     S.unl.t = 1;
+    introduceAll(S);
     assert.deepEqual(compose(S, 't:C4'), ['t:C4']);
     const c = custom(fresh(), {len: '3'});
     c.unl.t = 1;
+    introduceAll(c);
     assert.deepEqual(compose(c, null), ['t:C4', 't:C4', 't:C4']);
   });
 
@@ -558,8 +598,8 @@ describe('cards', () => {
   test('accidentals join the pool in guided practice once eight naturals are unlocked', () => {
     const S = fresh();
     S.unl.t = 8;
-    ensureAcc(S);
-    assert.equal(S.unl.ta, 2);
+    S.unl.ta = 2;
+    introduceAll(S);
     const seen = new Set();
     const rand = seeded(5);
     for (let i = 0; i < 500; i++) for (const k of compose(S, null, rand)) seen.add(k);
@@ -580,6 +620,7 @@ describe('guided progression', () => {
 
   test('twelve clean cards lengthen the cards and clear the records', () => {
     const S = fresh();
+    introduceAll(S);
     const out = finish(S, clean(12));
     assert.equal(out[11], 'Cards now have 2 notes.');
     assert.equal(S.g.len, 2);
@@ -588,9 +629,11 @@ describe('guided progression', () => {
 
   test('eleven clean cards in twelve are enough, ten are not', () => {
     const a = fresh();
+    introduceAll(a);
     finish(a, [false, ...clean(11)]);
     assert.equal(a.g.len, 2);
     const b = fresh();
+    introduceAll(b);
     finish(b, [false, false, ...clean(10)]);
     assert.equal(b.g.len, 1);
     assert.equal(b.g.hist.length, 12, 'the records are kept');
@@ -598,6 +641,7 @@ describe('guided progression', () => {
 
   test('only the last twelve records count', () => {
     const S = fresh();
+    introduceAll(S);
     finish(S, [false, false, false, ...clean(9)]);
     assert.equal(S.g.hist.length, 12);
     assert.equal(S.g.len, 1);
@@ -614,6 +658,7 @@ describe('guided progression', () => {
   test('the length steps through 1, 2, 3, 4, 6', () => {
     const S = custom(fresh(), {clef: 't', acc: '0'});
     S.unl.t = 19;
+    introduceAll(S);
     const seen = [S.g.len];
     for (let i = 0; i < 4; i++) { finish(S, clean(12)); seen.push(S.g.len); }
     assert.deepEqual(seen, [1, 2, 3, 4, 6]);
@@ -622,11 +667,13 @@ describe('guided progression', () => {
   test('the length waits for a pool of 5 + 2 × i notes, and keeps the records meanwhile', () => {
     const S = fresh();
     S.g.len = 2;
+    introduceAll(S);
     assert.equal(pool(S).length, 5);
     assert.deepEqual(finish(S, clean(12)).filter(Boolean), [], 'a pool of five is short of seven');
     assert.equal(S.g.len, 2);
     assert.equal(S.g.hist.length, 12);
     S.unl.t = 7;
+    introduceAll(S);
     assert.equal(guidedProgress(S, true), 'Cards now have 3 notes.');
   });
 
@@ -635,11 +682,13 @@ describe('guided progression', () => {
       const short = custom(fresh(), {clef: 't', acc: '0'});
       short.g.len = len;
       short.unl.t = need - 1;
+      introduceAll(short);
       assert.equal(pool(short).length, need - 1);
       assert.deepEqual(finish(short, clean(12)).filter(Boolean), [], `length ${len} with ${need - 1} notes`);
       const enough = custom(fresh(), {clef: 't', acc: '0'});
       enough.g.len = len;
       enough.unl.t = need;
+      introduceAll(enough);
       assert.equal(finish(enough, clean(12)).filter(Boolean).length, 1, `length ${len} with ${need} notes`);
     }
   });
@@ -765,11 +814,12 @@ describe('reset', () => {
     assert.deepEqual(o.st, {});
     assert.deepEqual(o.intro, {});
     assert.deepEqual(o.g, {len: 1, tgt: 3000, hist: []});
-    assert.deepEqual(o.unl, {t: 5, b: 5, ta: 0, ba: 0});
+    assert.deepEqual(o.unl, {t: 5, b: 0, ta: 0, ba: 0});
   });
 
-  test('a reset in custom practice with accidentals on opens their first two notes', () => {
-    const S = custom(fresh(), {acc: '1'});
-    assert.equal(reset(S).unl.ta, 2);
+  test('a reset leaves every note waiting to be introduced, with accidentals on', () => {
+    const o = reset(custom(fresh(), {acc: '1'}));
+    assert.equal(o.unl.ta, 0);
+    assert.deepEqual(pool(o), []);
   });
 });

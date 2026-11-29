@@ -14,7 +14,7 @@ describe('merging saves', () => {
       assert.equal(m.epoch, 1);
       assert.deepEqual(m.st, {'t:E4': stat(1, 1)});
       assert.equal(m.trial, 2);
-      assert.deepEqual(m.unl, {t: 5, b: 5, ta: 0, ba: 0});
+      assert.deepEqual(m.unl, {t: 5, b: 0, ta: 0, ba: 0});
       assert.equal(m.mode, 'guided');
     }
   });
@@ -146,5 +146,11 @@ describe('merging saves', () => {
     assert.equal(JSON.stringify(merge(own, server)), JSON.stringify(own), 'nothing new from the server');
     const newer = save({saved: 10, st: {'t:C4': stat(4, 3), 't:E4': stat(2, 1)}});
     assert.notEqual(JSON.stringify(merge(own, newer)), JSON.stringify(own));
+  });
+
+  test('introduction showings are the greater of the two saves, for each note', () => {
+    const a = save({saved: 5, intro: {'t:C4': 1, 't:E4': 3}});
+    const b = save({saved: 9, intro: {'t:C4': 2, 't:G4': 3}});
+    for (const [x, y] of [[a, b], [b, a]]) assert.deepEqual(merge(x, y).intro, {'t:C4': 2, 't:E4': 3, 't:G4': 3});
   });
 });

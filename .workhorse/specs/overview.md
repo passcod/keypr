@@ -43,12 +43,17 @@ Defined in [NOTE](practice/notes.md#track).
 
 ### Unlocked note
 
-A note a track has opened for practice.
+A note that a group has opened, which waits until it is introduced.
 Defined in [MAST](practice/mastery.md#unlocking).
+
+### Introduced note
+
+An unlocked note that has been picked for introduction, and so is in the pool.
+Defined in [MAST](practice/mastery.md#introduction).
 
 ### Pool
 
-The unlocked notes of every track in use.
+The introduced notes of every track in use.
 Defined in [MAST](practice/mastery.md#pool).
 
 ### Mastered

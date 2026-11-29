@@ -32,11 +32,11 @@ A save MUST have the following members.
 | `g` | object | The guided state: `len` (the card length), `tgt` (the target time in milliseconds) and `hist` (the clean-card records). |
 | `unl` | object | The unlocked counts of tracks `t`, `b`, `ta` and `ba`, as specified by [NOTE](../practice/notes.md). |
 | `st` | object | The statistics of [MAST](../practice/mastery.md#statistics) by note key. |
-| `intro` | object | The remaining introduction showings by note key. |
+| `intro` | object | The remaining introduction showings by note key, for each introduced note as specified by [MAST](../practice/mastery.md#introduction). |
 | `set` | object | The custom practice settings, and the microphone sensitivity, each as a string. |
 
 A reader MUST fill a missing member with its default.
-A reader MUST raise the unlocked counts of `t` and `b` to at least five.
+A reader MUST raise the unlocked count of `t` to at least five.
 A reader MUST reject a document whose `v` is not 1.
 
 ## Local storage
