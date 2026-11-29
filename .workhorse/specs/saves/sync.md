@@ -36,6 +36,7 @@ Merging two saves MUST proceed as follows.
 - If their `epoch` members differ, the save with the greater `epoch` MUST be the result.
 - Otherwise the result MUST take its mode, guided state and settings from the save with the greater `saved`.
 - The result's `trial` and each of its unlocked counts MUST be the greater of the two.
+- For each note key, the result's introduction showings MUST be the greater of the two where either save holds one.
 - For each note key, the result MUST take the statistics of the save that has more attempts, and of the one with the greater `last` where the attempts are equal.
 
 A device MUST apply a merge result only if it differs from its own save.

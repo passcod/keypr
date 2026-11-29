@@ -101,7 +101,7 @@ button:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
 
   <section class="band">
     <h2>Mastery map</h2>
-    <p class="note" style="margin-top:-4px">A new note unlocks when every unlocked note has 5+ tries, 85%+ first-try accuracy and an average under your target time. Weak and overdue notes come up more often.</p>
+    <p class="note" style="margin-top:-4px">New notes arrive one at a time, once the ones in play are halfway to mastered. A new group opens when everything in play is mastered. Weak and overdue notes come up more often.</p>
     <div id="progress"></div>
     <details style="margin:8px 0"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center">Devices and backup</summary>
       <p class="note" id="sync"></p>
@@ -116,7 +116,7 @@ button:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
   </section>
 </div>
 <script type="module">
-import {LET,SEMI,TR,parse,display,fresh,adopt,reset,merge,eff,tgt,avail,active,pool,unlockedOf,mastered,ensureAcc,recordAttempt,unlockNext,compose,isCorrect,guidedProgress,restartsOnWrong,replayCard} from './logic.js';
+import {LET,SEMI,TR,parse,display,fresh,adopt,reset,merge,eff,avail,active,pool,mastered,introduced,progress,BASS_AT,recordAttempt,unlockNext,compose,isCorrect,guidedProgress,restartsOnWrong,replayCard} from './logic.js';
 {
 let S=fresh();
 try{const l=JSON.parse(localStorage.getItem('ndrill')||'null');if(l&&l.v===1)S=adopt(l)}catch(e){}
@@ -126,15 +126,15 @@ const DBG=/[?&]debug\b/.test(location.search),dlog=(...a)=>{if(DBG)console.log(.
 const $=id=>document.getElementById(id);
 let card=null,sess={n:0,c:0,t:0};
 // spec: CARD#composition
-function newCard(){ensureAcc(S);buildKb();const items=compose(S,card&&card.items[card.items.length-1]);if(!items)return;card={items,i:0,t0:performance.now(),err:[],miss:[],ghost:null,wrong:false,paused:false,hint:items.map(k=>S.intro[k]>0)};drawStaff()}
+function newCard(){checkUnlock();buildKb();const items=compose(S,card&&card.items[card.items.length-1]);if(!items)return;card={items,i:0,t0:performance.now(),err:[],miss:[],ghost:null,wrong:false,paused:false,hint:items.map(k=>S.intro[k]>0)};drawStaff()}
 // --- guided progression
 function guidedStep(clean){const msg=guidedProgress(S,clean);if(msg){showBanner(msg);save();renderGuided()}}
-function renderGuided(){const e=eff(S),T=+e.target/1000;$('gInfo').textContent=(e.clef==='tb'?'Treble and bass':'Treble')+', '+e.len+(e.len==='1'?' note':' notes')+' per card, target '+T+' s per note. '+(S.unl.t<8?'Bass joins when you have 8 treble notes ('+S.unl.t+' so far). ':'')+'Sharps and flats open per clef after its first 8 notes.'}
+function renderGuided(){const e=eff(S),T=+e.target/1000;$('gInfo').textContent=(e.clef==='tb'?'Treble and bass':'Treble')+', '+e.len+(e.len==='1'?' note':' notes')+' per card, target '+T+' s per note. '+(S.unl.t<BASS_AT?'Bass joins when you have '+BASS_AT+' treble notes ('+S.unl.t+' so far). ':'')+'Sharps and flats open per clef after its first 8 notes.'}
 // --- recording
 // spec: MAST#statistics
 function record(k,ok,dt,answered=true){recordAttempt(S,k,ok,dt,answered);sess.n++;if(ok){sess.c++;sess.t+=dt}checkUnlock();save()}
 // spec: MAST#unlocking
-function checkUnlock(){const opened=unlockNext(S);for(const{track,note}of opened)showBanner('New note unlocked: '+display(note)+' ('+TR[track].label.toLowerCase()+')');if(opened.length)buildKb()}
+function checkUnlock(){const opened=unlockNext(S);for(const{track,note}of opened)showBanner('New note: '+display(note)+' ('+TR[track].label.toLowerCase()+')');if(opened.length)buildKb()}
 let bt;function showBanner(t){$('banner').textContent=t;clearTimeout(bt);bt=setTimeout(()=>$('banner').textContent='',4000)}
 // --- input
 // spec: CARD#restart
@@ -214,13 +214,13 @@ function stats(){$('sN').textContent=sess.n;$('sA').textContent=sess.n?Math.roun
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function renderProgress(){let h='';for(const t of active(S)){const T=TR[t],av=avail(S,t),u=S.unl[t];h+=`<h2 style="font-size:17px">${esc(T.label)} <span class="note" style="font-weight:400">${u} of ${T.lad.length} unlocked</span></h2><div class="tiles">`;
   T.lad.forEach((n,i)=>{const k=T.c+':'+n,s=S.st[k],disp=n.replace('#','♯').replace(/b(\d)/,'♭$1');if(i>=u||!av.includes(n)){h+=`<div class="tile lock">${esc(disp)}<small>locked</small></div>`;return}
-   const sc=s?Math.min(1,s.n/5)*Math.min(1,s.a/.9)*Math.min(1,tgt(S)/Math.max(s.t,1)):0;h+=`<div class="tile" style="border-color:${mastered(S,k)?'var(--ok)':'var(--line)'}">${esc(disp)}<small>${s?Math.round(s.a*100)+'% · '+(s.t?(s.t/1000).toFixed(1)+'s':'–'):'new'}</small><div class="bar"><i style="width:${Math.round(sc*100)}%"></i></div></div>`});
-  h+='</div>';const m=unlockedOf(S,t).filter(k=>mastered(S,k)).length;if(u<av.length)h+=`<p class="next">Next up: ${esc(av[u].replace('#','♯').replace(/b(\d)/,'♭$1'))}, once all ${u} are mastered (${m} are now).</p>`;else if(u<T.lad.length)h+=`<p class="next">More unlock here as you add natural notes.</p>`}
+   const sc=progress(S,k),st=!introduced(S,k)?'waiting':s?Math.round(s.a*100)+'% · '+(s.t?(s.t/1000).toFixed(1)+'s':'–'):'new';h+=`<div class="tile" style="border-color:${mastered(S,k)?'var(--ok)':'var(--line)'}">${esc(disp)}<small>${st}</small><div class="bar"><i style="width:${Math.round(sc*100)}%"></i></div></div>`});
+  h+='</div>';if(u<av.length)h+=`<p class="next">Next up: ${esc(av[u].replace('#','♯').replace(/b(\d)/,'♭$1'))}.</p>`;else if(u<T.lad.length)h+=`<p class="next">More unlock here as you add natural notes.</p>`}
  const P=pool(S);if(P.length>=6&&P.every(k=>mastered(S,k))&&S.mode==='custom'&&+S.set.len<6)h+=`<p class="next" style="color:var(--ok)">Everything in your pool is mastered at this length. Try more notes per card.</p>`;
  $('progress').innerHTML=h}
 function syncSeg(){document.querySelectorAll('.seg[data-k]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',S.set[g.dataset.k]===b.dataset.v)))}
 function modeUI(){$('customRows').hidden=S.mode!=='custom';$('gInfo').hidden=S.mode!=='guided';document.querySelectorAll('#modeSeg button').forEach(b=>b.setAttribute('aria-pressed',S.mode===b.dataset.v));document.querySelectorAll('#kbSeg button').forEach(b=>b.setAttribute('aria-pressed',(dev.kb||'auto')===b.dataset.v));renderGuided()}
-document.querySelectorAll('.seg[data-k]').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.set[g.dataset.k]=b.dataset.v;ensureAcc(S);syncSeg();buildKb();if(!['sound','labels','oct','mic','err'].includes(g.dataset.k))newCard();stats();renderGuided();save()}));
+document.querySelectorAll('.seg[data-k]').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.set[g.dataset.k]=b.dataset.v;syncSeg();buildKb();if(!['sound','labels','oct','mic','err'].includes(g.dataset.k))newCard();stats();renderGuided();save()}));
 $('modeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.mode=b.dataset.v;modeUI();newCard();stats();save()});
 $('kbSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;dev.kb=b.dataset.v;saveDev();modeUI();uiInput()});
 let armed=0;$('resetBtn').addEventListener('click',()=>{const b=$('resetBtn');if(!armed){armed=1;b.textContent='Tap again to erase everything';setTimeout(()=>{armed=0;b.textContent='Reset all progress'},3000);return}armed=0;b.textContent='Reset all progress';S=reset(S);kbRange='';buildKb();newCard();stats();save()});
@@ -263,7 +263,7 @@ $('loadBtn').addEventListener('click',()=>{try{const d=JSON.parse($('xfer').valu
 // --- start
 // spec: INST#offline-use
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js');
-measure();ensureAcc(S);syncSeg();modeUI();buildKb();newCard();stats();uiInput();pull();
+measure();syncSeg();modeUI();buildKb();newCard();stats();uiInput();pull();
 if(navigator.permissions&&navigator.permissions.query)navigator.permissions.query({name:'microphone'}).then(p=>{if(p.state==='granted')startMic(true)}).catch(()=>{});
 Promise.race([document.fonts.load('40px "Noto Music"','𝄞𝄢♯♭'),new Promise(r=>setTimeout(r,2500))]).then(()=>{measure();drawStaff()}).catch(()=>{});
 }

@@ -31,7 +31,7 @@ In guided practice the settings are as follows.
 
 | setting | value |
 | --- | --- |
-| clefs | Treble only while fewer than 8 treble naturals are unlocked, otherwise treble and bass. |
+| clefs | Treble only while fewer than 12 treble naturals are unlocked, otherwise treble and bass. |
 | card length | The guided card length, starting at 1. |
 | accidentals | For each clef, in use once at least 8 of that clef's naturals are unlocked. |
 | target time | The guided target time, starting at 3000 ms. |
@@ -40,6 +40,9 @@ In guided practice the settings are as follows.
 | error behaviour | Restart while the guided card length is below 6, otherwise keep going. |
 
 Keypr MUST NOT offer the player a choice of clef, card length, accidentals, target time, key labels, octave or error behaviour in guided practice.
+
+> [!NOTE]
+> Bass joins later than the accidentals, because reading a second clef is a larger step than a sharp or a flat.
 
 After each completed card, Keypr MUST record whether the card was clean, meaning no wrong key was played on it, including before any restart, and MUST keep the last 12 such records.
 When 12 records are held and at least 11 are clean, Keypr MUST progress as follows, and MUST then discard the records.

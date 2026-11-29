@@ -35,14 +35,14 @@ A natural track MUST hold the notes in the following order.
 | bass naturals | C3 E3 G3 D3 F3 A3 B3 C4 B2 A2 G2 F2 E2 D2 C2 D4 E4 |
 
 A natural track MUST open its notes in that order.
-A natural track MUST start with its first five notes unlocked.
+The treble naturals MUST start with their first five notes unlocked, and the bass naturals MUST start with none unlocked.
 A natural track's unlocked count MUST NOT decrease except by a reset of progress.
 
 ## Accidental tracks
 
 An accidental track MUST list, for each note of its clef's natural track in order, the sharp of that note unless the note is E or B, then the flat of that note unless the note is C or F.
 An accidental track MUST offer a note only if that note's natural is unlocked in the same clef's natural track.
-When an accidental track comes into use, its first two offered notes MUST be unlocked.
+A group that unlocks a natural of a clef whose natural track has eight or more notes unlocked MUST also unlock the next three notes that clef's accidental track offers, as specified by [MAST](mastery.md#unlocking).
 
 A sharp and the flat of the neighbouring natural name the same piano key and are separate notes in a track.
 A player's answer MUST be judged by pitch, so either spelling of a key is answered by the same key.

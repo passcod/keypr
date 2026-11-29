@@ -53,7 +53,7 @@ A note MUST keep its count of wrong keys across restarts of the card.
 Keypr MUST show a note's name under it in the following cases.
 
 - The player has played two wrong keys for the note.
-- The note is in its first three showings after being unlocked.
+- The note is in its first three showings after being introduced.
 
 Where the on-screen keyboard is shown, a correct key SHOULD flash in the accent colour and a wrong key SHOULD flash in the miss colour.
 Where sound is on and the microphone is not listening, Keypr SHOULD play a tone at the pitch of every key played.
