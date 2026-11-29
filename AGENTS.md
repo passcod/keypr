@@ -36,7 +36,9 @@ Changing how the screen looks means updating them too.
 
 The client is `public/index.html`, with no build step and no dependencies beyond web fonts.
 Its logic that needs no browser (notes and tracks, mastery, selection, guided progression and save merging) is in `public/logic.js`, a module the page and the tests both load; the rest of the script is the page's own wiring, and calls that logic with the save `S` it works on.
+Installing to a home screen takes `public/manifest.webmanifest`, the service worker `public/sw.js` and the icons in `public/icons/`, which `npm run icons` renders from `icons/keys.svg`; the PNGs are committed.
 The server is plain Node with no dependencies, `app.mjs` building it and `server.mjs` starting it; keep it that way unless a requirement cannot be met without one.
+The only dependency is a dev-only icon renderer, which the server does not load.
 Use npm, never another package manager.
 
 ## Persisted formats
