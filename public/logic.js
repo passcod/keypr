@@ -151,7 +151,8 @@ export function weight(S, k) {
   return w;
 }
 export function pick(S, list, avoid, rand = Math.random) {
-  const c = list.length > 1 ? list.filter(k => k !== avoid) : list;
+  const fresh = avoid ? list.filter(k => parse(k).m % 12 !== parse(avoid).m % 12) : list;
+  const c = fresh.length ? fresh : list;
   let tot = 0;
   const ws = c.map(k => (tot += weight(S, k), tot));
   const r = rand() * tot;

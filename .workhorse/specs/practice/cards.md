@@ -17,8 +17,12 @@ A sequence of one or more notes shown together on one stave and played in order.
 A card MUST hold as many notes as the practice mode's card length.
 The first note MUST be chosen from the pool as specified by [MAST](mastery.md#selection).
 Every later note MUST be chosen from the pool notes that share the first note's clef.
-A note MUST differ from the note before it on the card.
-The first note of a card MUST differ from the last note of the previous card where the pool offers another choice.
+A note MUST differ in pitch class from the note before it on the card.
+The first note of a card MUST differ in pitch class from the last note of the previous card where the pool offers another choice.
+
+> [!NOTE]
+> A repeated pitch class soon after a note is taken for that note's overtones by the microphone, which drops it, so a card never asks for one.
+> See [MIC](../input/microphone.md#emitting-a-note).
 
 Notes MUST be shown left to right in the order they are to be played.
 Where a card has more than one note, the current note SHOULD be marked, and notes already played SHOULD be drawn in an accent colour.
