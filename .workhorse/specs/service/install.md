@@ -48,6 +48,7 @@ The page MUST name that icon in its head.
 Once Keypr has loaded over a connection, it MUST start and run practice with no network connection.
 Syncing a save, as [SYNC](../saves/sync.md) describes, needs a connection.
 When a connection is available, the player MUST receive the newest deployed version of Keypr's files, rather than the copy stored on the device.
+The page and the module it loads MUST be stored and answered as one pair, so a player never runs a page with another version's module.
 
 > [!NOTE]
 > A stored copy that never refreshed would keep running code that no longer matches the server's API after a deployment.
