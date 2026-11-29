@@ -4,7 +4,7 @@ id: INST
 
 # Installing to a home screen
 
-Applies to the web app manifest and icons that let a phone's browser install Keypr to its home screen.
+Applies to installing Keypr to a phone's home screen, the manifest and icons that make installation possible, and running Keypr without a connection.
 
 ## Borrowed terms
 
@@ -27,7 +27,28 @@ The manifest MUST give a theme colour and a background colour, each taken from t
 The manifest MUST name an icon 192 pixels square and an icon 512 pixels square.
 Each icon MUST show the keys from C up to and including E, with the white keys drawn in black and the black keys drawn in white.
 Each icon's keys MUST lie within the central safe area, so that the keys stay whole when a platform crops the icon to its own shape.
+Each icon MUST sit on a white ground.
+
+> [!NOTE]
+> A dark ground would hide the black keys, which are the icon's subject.
 
 ## Installing
 
 Chrome on Android MUST offer to install Keypr to the home screen.
+
+## iOS
+
+Safari on iOS MUST add Keypr to the home screen with an icon of the same design as the manifest's icons.
+The page MUST name that icon in its head.
+
+> [!NOTE]
+> Safari on iOS ignores the icons in the manifest and reads its own icon link instead.
+
+## Offline use
+
+Once Keypr has loaded over a connection, it MUST start and run practice with no network connection.
+Syncing a save, as [SYNC](../saves/sync.md) describes, needs a connection.
+When a connection is available, the player MUST receive the newest deployed version of Keypr's files, rather than the copy stored on the device.
+
+> [!NOTE]
+> A stored copy that never refreshed would keep running code that no longer matches the server's API after a deployment.
