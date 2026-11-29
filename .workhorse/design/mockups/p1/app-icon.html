@@ -4,30 +4,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>App icon proposal: keys C to E, inverted</title>
+<title>App icon proposal: keys C to E, inverted, transparent ground</title>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15171b);--mute:light-dark(#646a73,#9aa0a8);--line:light-dark(#d9dce1,#2c3038)}
-body{margin:0;background:var(--bg);color:var(--mute);font:14px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;padding:24px}
-.row{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-end}
+body{margin:0;font:14px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;color:#646a73}
+.row{display:flex;flex-wrap:wrap;gap:0;align-items:stretch}
+.panel{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-end;padding:24px}
+.light{background:#ffffff}
+.dark{background:#15171b;color:#9aa0a8}
 figure{margin:0;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
 figcaption{font-size:13px}
-svg{overflow:hidden}
-.icon{display:block;width:512px;height:512px;border-radius:0;border:1px solid var(--line)}
+svg{display:block;overflow:hidden}
+.s512{width:512px;height:512px}
 .s192{width:192px;height:192px}
 .s48{width:48px;height:48px}
-.circle{border-radius:50%}
 .rounded{border-radius:22%}
-.guide{position:relative;width:256px;height:256px}
-.guide svg{display:block;width:256px;height:256px}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute">
   <defs>
-    <!-- Keys C to E, inverted. White keys drawn black on a white ground; black keys drawn white.
-         Block is 290 x 290 centred in 512, so its corners sit on the 80% safe-zone circle. -->
+    <!-- Keys C to E, inverted: white keys drawn black, black keys drawn white. No ground, so the icon is transparent. -->
     <symbol id="keys" viewBox="0 0 512 512">
-      <rect width="512" height="512" fill="#ffffff"/>
       <g fill="#1c1d21" stroke="#ffffff" stroke-width="4">
         <rect x="111" y="111" width="96.67" height="290"/>
         <rect x="207.67" y="111" width="96.67" height="290"/>
@@ -42,27 +39,30 @@ svg{overflow:hidden}
 </svg>
 
 <div class="row">
-  <figure>
-    <svg class="icon rounded" viewBox="0 0 512 512"><use href="#keys"/></svg>
-    <figcaption>512, rounded</figcaption>
-  </figure>
-  <figure>
-    <svg class="s192 rounded" viewBox="0 0 512 512"><use href="#keys"/></svg>
-    <figcaption>192</figcaption>
-  </figure>
-  <figure>
-    <svg class="s48 circle" viewBox="0 0 512 512"><use href="#keys"/></svg>
-    <figcaption>48, circle</figcaption>
-  </figure>
-  <figure>
-    <div class="guide">
-      <svg viewBox="0 0 512 512">
-        <use href="#keys"/>
-        <circle cx="256" cy="256" r="205" fill="none" stroke="#2451c4" stroke-width="3" stroke-dasharray="8 6"/>
-      </svg>
-    </div>
-    <figcaption>Safe zone, dashed</figcaption>
-  </figure>
+  <div class="panel light">
+    <figure>
+      <svg class="s512" viewBox="0 0 512 512"><use href="#keys"/></svg>
+      <figcaption>512, light</figcaption>
+    </figure>
+    <figure>
+      <svg class="s192" viewBox="0 0 512 512"><use href="#keys"/></svg>
+      <figcaption>192, light</figcaption>
+    </figure>
+  </div>
+  <div class="panel dark">
+    <figure>
+      <svg class="s512" viewBox="0 0 512 512"><use href="#keys"/></svg>
+      <figcaption>512, dark</figcaption>
+    </figure>
+    <figure>
+      <svg class="s192" viewBox="0 0 512 512"><use href="#keys"/></svg>
+      <figcaption>192, dark</figcaption>
+    </figure>
+    <figure>
+      <svg class="s48" viewBox="0 0 512 512"><use href="#keys"/></svg>
+      <figcaption>48, dark</figcaption>
+    </figure>
+  </div>
 </div>
 </body>
 </html>

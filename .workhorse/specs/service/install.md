@@ -37,12 +37,11 @@ Chrome on Android MUST offer to install Keypr to the home screen.
 
 ## iOS
 
-Safari on iOS MUST add Keypr to the home screen with an icon showing the same keys on an opaque white ground.
+Safari on iOS MUST add Keypr to the home screen with an icon showing the same keys on a transparent ground.
 The page MUST name that icon in its head.
 
 > [!NOTE]
 > Safari on iOS ignores the icons in the manifest and reads its own icon link instead.
-> The opaque ground keeps the keys legible on any home screen colour.
 
 ## Offline use
 
