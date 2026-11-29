@@ -153,17 +153,24 @@ function pitch(b,sr){const N=b.length,minL=Math.floor(sr/2200),maxL=Math.min(N>>
  if(!peaks.length)return null;const top=Math.max(...peaks.map(p=>p[1]));if(top<.6)return null;const [t]=peaks.find(p=>p[1]>=.88*top);
  const a=nsdf[t-1]||0,c=nsdf[t+1]||0,d=a-2*nsdf[t]+c,sh=d?.5*(a-c)/d:0;return sr/(t+sh)}
 function micLoop(){if(!micOn)return;requestAnimationFrame(micLoop);an.getFloatTimeDomainData(mbuf);const now=performance.now(),L=mbuf.length;let r=0;for(let i=L-1024;i<L;i++)r+=mbuf[i]*mbuf[i];r=Math.sqrt(r/1024);
- const th=[0,.03,.014,.006][+S.set.mic]||.014;M.floor=Math.min(r,M.floor*1.002+1e-5);
+ const th=[0,.03,.014,.006][+S.set.mic]||.014;if(!(M.frame++%6))$('micSt').textContent='Listening ('+AC.state+') level '+(r*1000).toFixed(1)+' / needs '+(Math.max(th,M.floor*3)*1000).toFixed(1)+(M.heard?' · Heard '+M.heard:'');M.floor=Math.min(r,M.floor*1.002+1e-5);
  if(r>th&&r>M.floor*3&&r>M.prev*1.5&&now-M.on>120){M.on=now;M.votes=[];M.done=false}M.prev=r*.6+M.prev*.4;
  const age=now-M.on;if(M.done||age<45)return;if(age>320){M.done=true;return}M.f^=1;if(M.f)return;
  const f=pitch(mbuf.subarray(L-2048),AC.sampleRate);if(f)M.votes.push(Math.round(69+12*Math.log2(f/440)));
  const c={};M.votes.forEach(x=>c[x]=(c[x]||0)+1);const ks=Object.keys(c).sort((x,y)=>c[y]-c[x]);
- if(ks.length&&(c[ks[0]]>=3||age>260)){const m=+ks[0];M.done=true;$('micSt').textContent='Heard '+nm(m);play(m)}}
+ if(ks.length&&(c[ks[0]]>=3||age>260)){const m=+ks[0];M.done=true;M.heard=nm(m);play(m)}}
 const nm=m=>{const pc=((m%12)+12)%12,o=Math.floor(m/12)-1,i=SEMI.indexOf(pc);return i>=0?LET[i]+o:LET[SEMI.indexOf(pc-1)]+'♯'+o};
-const M={floor:.01,prev:0,on:0,votes:[],done:true,f:0};
+const M={floor:.01,prev:0,on:0,votes:[],done:true,f:0,frame:0,heard:''};
 $('micBtn').addEventListener('click',async()=>{const st=$('micSt'),b=$('micBtn');if(micOn){micOn=false;M.stream&&M.stream.getTracks().forEach(t=>t.stop());b.textContent='Listen with mic';st.textContent='Mic off.';return}
- try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw 0;M.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});AC=AC||new (window.AudioContext||window.webkitAudioContext)();await AC.resume();const src=AC.createMediaStreamSource(M.stream);an=AC.createAnalyser();an.fftSize=4096;src.connect(an);mbuf=new Float32Array(an.fftSize);micOn=true;b.textContent='Stop listening';st.textContent='Listening. Play one note at a time.';micLoop()}
- catch(e){st.textContent='The mic is blocked here. Use the standalone copy (opened in Chrome or Safari) for mic input.'}});
+ try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('no getUserMedia (needs HTTPS)');
+  // create and resume the context inside the tap, before any await: iOS keeps it suspended otherwise
+  AC=AC||new (window.AudioContext||window.webkitAudioContext)();const resumed=AC.resume();
+  M.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});await resumed;await AC.resume();
+  const src=AC.createMediaStreamSource(M.stream);an=AC.createAnalyser();an.fftSize=4096;src.connect(an);
+  // some Safari versions only pull audio through nodes that reach the destination
+  const mute=AC.createGain();mute.gain.value=0;an.connect(mute).connect(AC.destination);
+  mbuf=new Float32Array(an.fftSize);M.frame=0;M.heard='';micOn=true;b.textContent='Stop listening';micLoop()}
+ catch(e){st.textContent='Mic failed: '+(e&&(e.name||e.message)||e)+(e&&e.name&&e.message?' ('+e.message+')':'')}});
 // --- MIDI
 $('midiBtn').addEventListener('click',async()=>{const st=$('midiSt');if(!navigator.requestMIDIAccess){st.textContent='This browser has no Web MIDI (iPhone/iPad never do). Tap the on-screen keys.';return}try{const acc=await navigator.requestMIDIAccess();const hook=()=>{let n=0;acc.inputs.forEach(i=>{i.onmidimessage=e=>{const[s,no,v]=e.data;if((s&240)===144&&v>0)play(no)};n++});st.textContent=n?`Listening to ${n} MIDI input${n>1?'s':''}.`:'No MIDI device found. Plug it in and press Connect again.'};hook();acc.onstatechange=hook}catch(e){st.textContent='MIDI is blocked in this viewer. Open the standalone file in Chrome or Edge to use it.'}});
 // --- UI
