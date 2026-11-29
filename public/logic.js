@@ -1,0 +1,191 @@
+// The app's logic with no browser in it: notes and tracks, mastery, selection, guided progression and save merging.
+// Every function takes the save `S` it works on, so the page and the tests share it.
+
+export const LET = 'CDEFGAB', SEMI = [0, 2, 4, 5, 7, 9, 11];
+
+export const parse = k => {
+  const c = k[0], n = k.slice(2), l = n[0], a = n[1] === '#' ? 1 : n[1] === 'b' ? -1 : 0, o = +n.slice(a ? 2 : 1), li = LET.indexOf(l);
+  return {c, l, a, o, li, m: 12 * (o + 1) + SEMI[li] + a, d: o * 7 + li, name: n};
+};
+
+// a note name as shown to the player, with ♯ and ♭
+export const display = n => n.replace('#', '♯').replace(/b(\d)/, '♭$1');
+
+// --- tracks
+// spec: NOTE#natural-tracks
+export const NAT = {
+  t: ['C4', 'E4', 'G4', 'D4', 'F4', 'A4', 'B4', 'C5', 'D5', 'E5', 'F5', 'G5', 'B3', 'A3', 'A5', 'B5', 'C6', 'G3', 'F3'],
+  b: ['C3', 'E3', 'G3', 'D3', 'F3', 'A3', 'B3', 'C4', 'B2', 'A2', 'G2', 'F2', 'E2', 'D2', 'C2', 'D4', 'E4'],
+};
+// spec: NOTE#accidental-tracks
+export const accLadder = c => NAT[c].flatMap(n => {
+  const l = n[0], o = n.slice(1), r = [];
+  if (l !== 'E' && l !== 'B') r.push(l + '#' + o);
+  if (l !== 'C' && l !== 'F') r.push(l + 'b' + o);
+  return r;
+});
+export const TR = {
+  t: {c: 't', lad: NAT.t, label: 'Treble'},
+  b: {c: 'b', lad: NAT.b, label: 'Bass'},
+  ta: {c: 't', lad: accLadder('t'), acc: 1, label: 'Treble sharps & flats'},
+  ba: {c: 'b', lad: accLadder('b'), acc: 1, label: 'Bass sharps & flats'},
+};
+export const START_NOTES = 5, GL = [1, 2, 3, 4, 6];
+
+// --- the save
+// spec: PROG#shape
+export const fresh = () => ({v: 1, saved: 0, trial: 0, epoch: 0, mode: 'guided', g: {len: 1, tgt: 3000, hist: []}, unl: {t: START_NOTES, b: START_NOTES, ta: 0, ba: 0}, st: {}, intro: {}, set: {clef: 't', len: '1', acc: '0', target: '3000', labels: 'c', oct: 'exact', sound: '1', mic: '2'}});
+export function adopt(d) {
+  const f = fresh(), o = Object.assign(f, d, {set: Object.assign(f.set, d.set || {}), g: Object.assign(f.g, d.g || {}), unl: Object.assign(f.unl, d.unl || {})});
+  for (const c of ['t', 'b']) o.unl[c] = Math.max(o.unl[c], START_NOTES);
+  return o;
+}
+// spec: PROG#reset
+export function reset(S) {
+  const o = fresh();
+  o.set = S.set;
+  o.epoch = S.epoch + 1;
+  o.mode = S.mode;
+  ensureAcc(o);
+  return o;
+}
+
+// --- practice settings
+// guided mode picks the practice settings itself; custom mode uses the settings panel
+// spec: MODE#guided-practice
+export function eff(S) {
+  if (S.mode === 'custom') return S.set;
+  return {clef: S.unl.t >= 8 ? 'tb' : 't', len: String(S.g.len), target: String(S.g.tgt), labels: 'c', oct: 'exact', sound: S.set.sound, mic: S.set.mic};
+}
+export const accOn = (S, c) => S.mode === 'custom' ? S.set.acc === '1' : S.unl[c] >= 8;
+export const tgt = S => +eff(S).target;
+
+// --- pool
+export const avail = (S, t) => {
+  const T = TR[t];
+  if (!T.acc) return T.lad;
+  const nat = new Set(NAT[T.c].slice(0, S.unl[T.c]));
+  return T.lad.filter(n => nat.has(n[0] + n.slice(2)));
+};
+export const unlockedOf = (S, t) => avail(S, t).slice(0, S.unl[t]).map(n => TR[t].c + ':' + n);
+export const active = S => {
+  const cl = eff(S).clef === 'tb' ? ['t', 'b'] : [eff(S).clef];
+  return cl.flatMap(c => accOn(S, c) ? [c, c + 'a'] : [c]);
+};
+// spec: MAST#pool
+export const pool = S => active(S).flatMap(t => unlockedOf(S, t));
+// spec: NOTE#accidental-tracks
+export function ensureAcc(S) {
+  for (const t of active(S)) if (TR[t].acc && S.unl[t] < 2) S.unl[t] = Math.min(2, avail(S, t).length);
+}
+
+// --- mastery
+// spec: MAST#mastered
+export const mastered = (S, k) => {
+  const s = S.st[k];
+  return !!s && s.n >= 5 && s.a >= .85 && s.t <= tgt(S);
+};
+
+// spec: MAST#statistics
+export function recordAttempt(S, k, ok, dt) {
+  const s = S.st[k] || (S.st[k] = {n: 0, c: 0, a: 0, t: 0, k: 0, last: 0});
+  s.n++;
+  if (ok) s.c++;
+  s.a = s.n === 1 ? (ok ? 1 : 0) : s.a + .2 * ((ok ? 1 : 0) - s.a);
+  if (ok) s.t = s.t ? s.t + .25 * (dt - s.t) : dt;
+  s.k = ok && dt <= tgt(S) ? s.k + 1 : 0;
+  s.last = S.trial++;
+  if (S.intro[k] > 0) S.intro[k]--;
+}
+
+// Opens the next note of every track in use whose unlocked notes are all mastered.
+// Returns what it opened, as {track, note} entries.
+// spec: MAST#unlocking
+export function unlockNext(S) {
+  const opened = [];
+  for (const t of active(S)) {
+    const u = unlockedOf(S, t), av = avail(S, t);
+    if (S.unl[t] < av.length && u.every(k => mastered(S, k))) {
+      S.unl[t]++;
+      const note = av[S.unl[t] - 1];
+      S.intro[TR[t].c + ':' + note] = 3;
+      opened.push({track: t, note});
+    }
+  }
+  return opened;
+}
+
+// --- selection
+// spec: MAST#selection
+export function weight(S, k) {
+  const s = S.st[k];
+  if (!s) return 4;
+  let w = .25 + (1 - s.a) * 4 + Math.max(0, Math.min(2, s.t / tgt(S) - 1)) * 1.5 + (s.n < 5 ? 1.5 : 0);
+  const iv = 2 ** Math.min(s.k, 6), over = (S.trial - s.last) / iv;
+  w += Math.min(over, 2) * .6;
+  if (S.intro[k] > 0) w += 3;
+  return w;
+}
+export function pick(S, list, avoid, rand = Math.random) {
+  const c = list.length > 1 ? list.filter(k => k !== avoid) : list;
+  let tot = 0;
+  const ws = c.map(k => (tot += weight(S, k), tot));
+  const r = rand() * tot;
+  return c[ws.findIndex(x => x >= r)] || c[0];
+}
+
+// The notes of a new card, or null where the pool is empty. `prev` is the last note of the previous card.
+// spec: CARD#composition
+export function compose(S, prev, rand = Math.random) {
+  const P = pool(S);
+  if (!P.length) return null;
+  const first = pick(S, P, prev, rand), same = P.filter(k => k[0] === first[0]), items = [first];
+  while (items.length < +eff(S).len) items.push(pick(S, same, items[items.length - 1], rand));
+  return items;
+}
+
+// spec: CARD#answering
+export function isCorrect(S, key, m) {
+  const tm = parse(key).m;
+  return eff(S).oct === 'any' ? ((m - tm) % 12 + 12) % 12 === 0 : m === tm;
+}
+
+// --- guided progression
+// Records a completed card and, once the last twelve were nearly all clean, moves the card length or target on.
+// Returns a message for the player when it did, else null.
+// spec: MODE#guided-practice
+export function guidedProgress(S, clean) {
+  const g = S.g;
+  g.hist.push(clean ? 1 : 0);
+  if (g.hist.length > 12) g.hist.shift();
+  if (g.hist.length < 12 || g.hist.reduce((a, b) => a + b) < 11) return null;
+  const i = GL.indexOf(g.len);
+  let msg;
+  if (i < GL.length - 1) {
+    if (pool(S).length < 5 + i * 2) return null;
+    g.len = GL[i + 1];
+    msg = 'Cards now have ' + g.len + ' notes.';
+  } else if (g.tgt > 1500 && pool(S).every(k => mastered(S, k))) {
+    g.tgt -= 500;
+    msg = 'Target time is now ' + g.tgt / 1000 + ' s.';
+  } else return null;
+  g.hist = [];
+  return msg;
+}
+
+// --- merging two saves
+// per note the entry with more attempts wins; a reset (higher epoch) beats everything older
+// spec: SYNC#merging
+export function merge(a, b) {
+  if ((a.epoch || 0) !== (b.epoch || 0)) return adopt((a.epoch || 0) > (b.epoch || 0) ? a : b);
+  const nw = (a.saved || 0) >= (b.saved || 0) ? a : b, o = adopt(nw);
+  o.trial = Math.max(a.trial || 0, b.trial || 0);
+  for (const k of Object.keys(Object.assign({}, a.unl, b.unl))) o.unl[k] = Math.max((a.unl || {})[k] || 0, (b.unl || {})[k] || 0);
+  const st = {}, sa = a.st || {}, sb = b.st || {};
+  for (const k of new Set([...Object.keys(sa), ...Object.keys(sb)])) {
+    const x = sa[k], y = sb[k];
+    st[k] = !x ? y : !y ? x : x.n !== y.n ? (x.n > y.n ? x : y) : (x.last >= y.last ? x : y);
+  }
+  o.st = st;
+  return o;
+}

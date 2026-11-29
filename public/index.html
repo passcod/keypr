@@ -112,56 +112,29 @@ button:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
     <div class="row"><button id="resetBtn">Reset all progress</button></div>
   </section>
 </div>
-<script>
+<script type="module">
+import {LET,SEMI,TR,parse,display,fresh,adopt,reset,merge,eff,tgt,avail,active,pool,unlockedOf,mastered,ensureAcc,recordAttempt,unlockNext,compose,isCorrect,guidedProgress} from './logic.js';
 {
-const LET='CDEFGAB',SEMI=[0,2,4,5,7,9,11];
-const parse=k=>{const c=k[0],n=k.slice(2),l=n[0],a=n[1]==='#'?1:n[1]==='b'?-1:0,o=+n.slice(a?2:1),li=LET.indexOf(l);return{c,l,a,o,li,m:12*(o+1)+SEMI[li]+a,d:o*7+li,name:n}};
-const NAT={t:['C4','E4','G4','D4','F4','A4','B4','C5','D5','E5','F5','G5','B3','A3','A5','B5','C6','G3','F3'],b:['C3','E3','G3','D3','F3','A3','B3','C4','B2','A2','G2','F2','E2','D2','C2','D4','E4']};
-const accLadder=c=>NAT[c].flatMap(n=>{const l=n[0],o=n.slice(1),r=[];if(l!=='E'&&l!=='B')r.push(l+'#'+o);if(l!=='C'&&l!=='F')r.push(l+'b'+o);return r});
-const TR={t:{c:'t',lad:NAT.t,label:'Treble'},b:{c:'b',lad:NAT.b,label:'Bass'},ta:{c:'t',lad:accLadder('t'),acc:1,label:'Treble sharps & flats'},ba:{c:'b',lad:accLadder('b'),acc:1,label:'Bass sharps & flats'}};
-const START_NOTES=5,GL=[1,2,3,4,6];
-const fresh=()=>({v:1,saved:0,trial:0,epoch:0,mode:'guided',g:{len:1,tgt:3000,hist:[]},unl:{t:START_NOTES,b:START_NOTES,ta:0,ba:0},st:{},intro:{},set:{clef:'t',len:'1',acc:'0',target:'3000',labels:'c',oct:'exact',sound:'1',mic:'2'}});
-function adopt(d){const f=fresh(),o=Object.assign(f,d,{set:Object.assign(f.set,d.set||{}),g:Object.assign(f.g,d.g||{}),unl:Object.assign(f.unl,d.unl||{})});for(const c of['t','b'])o.unl[c]=Math.max(o.unl[c],START_NOTES);return o}
 let S=fresh();
 try{const l=JSON.parse(localStorage.getItem('ndrill')||'null');if(l&&l.v===1)S=adopt(l)}catch(e){}
 const dev=(()=>{try{return JSON.parse(localStorage.getItem('ndrill-dev')||'{}')}catch(e){return{}}})();
 const saveDev=()=>{try{localStorage.setItem('ndrill-dev',JSON.stringify(dev))}catch(e){}};
 const DBG=/[?&]debug\b/.test(location.search),dlog=(...a)=>{if(DBG)console.log(...a)};
 const $=id=>document.getElementById(id);
-// guided mode picks the practice settings itself; custom mode uses the settings panel
-function eff(){if(S.mode==='custom')return S.set;return{clef:S.unl.t>=8?'tb':'t',len:String(S.g.len),target:String(S.g.tgt),labels:'c',oct:'exact',sound:S.set.sound,mic:S.set.mic}}
-const accOn=c=>S.mode==='custom'?S.set.acc==='1':S.unl[c]>=8;
-const tgt=()=>+eff().target;
-// --- tracks / pool
-const avail=t=>{const T=TR[t];if(!T.acc)return T.lad;const nat=new Set(NAT[T.c].slice(0,S.unl[T.c]));return T.lad.filter(n=>nat.has(n[0]+n.slice(2)))};
-const unlockedOf=t=>avail(t).slice(0,S.unl[t]).map(n=>TR[t].c+':'+n);
-const active=()=>{const cl=eff().clef==='tb'?['t','b']:[eff().clef];return cl.flatMap(c=>accOn(c)?[c,c+'a']:[c])};
-const pool=()=>active().flatMap(unlockedOf);
-// spec: MAST#mastered
-const mastered=k=>{const s=S.st[k];return !!s&&s.n>=5&&s.a>=.85&&s.t<=tgt()};
-function ensureAcc(){for(const t of active())if(TR[t].acc&&S.unl[t]<2)S.unl[t]=Math.min(2,avail(t).length)}
-// --- selection
-// spec: MAST#selection
-function weight(k){const s=S.st[k];if(!s)return 4;let w=.25+(1-s.a)*4+Math.max(0,Math.min(2,s.t/tgt()-1))*1.5+(s.n<5?1.5:0);const iv=2**Math.min(s.k,6),over=(S.trial-s.last)/iv;w+=Math.min(over,2)*.6;if(S.intro[k]>0)w+=3;return w}
-function pick(list,avoid){const c=list.length>1?list.filter(k=>k!==avoid):list;let tot=0;const ws=c.map(k=>(tot+=weight(k),tot));let r=Math.random()*tot;return c[ws.findIndex(x=>x>=r)]||c[0]}
 let card=null,sess={n:0,c:0,t:0};
 // spec: CARD#composition
-function newCard(){ensureAcc();buildKb();const P=pool();if(!P.length)return;const first=pick(P,card&&card.items[card.items.length-1]);const same=P.filter(k=>k[0]===first[0]);const items=[first];while(items.length<+eff().len)items.push(pick(same,items[items.length-1]));card={items,i:0,t0:performance.now(),err:[],miss:[],ghost:null,hint:items.map(k=>S.intro[k]>0)};drawStaff()}
+function newCard(){ensureAcc(S);buildKb();const items=compose(S,card&&card.items[card.items.length-1]);if(!items)return;card={items,i:0,t0:performance.now(),err:[],miss:[],ghost:null,hint:items.map(k=>S.intro[k]>0)};drawStaff()}
 // --- guided progression
-// spec: MODE#guided-practice
-function guidedStep(clean){const g=S.g;g.hist.push(clean?1:0);if(g.hist.length>12)g.hist.shift();if(g.hist.length<12||g.hist.reduce((a,b)=>a+b)<11)return;const i=GL.indexOf(g.len);let msg;
- if(i<GL.length-1){if(pool().length<5+i*2)return;g.len=GL[i+1];msg='Cards now have '+g.len+' notes.'}
- else if(g.tgt>1500&&pool().every(mastered)){g.tgt-=500;msg='Target time is now '+g.tgt/1000+' s.'}else return;
- g.hist=[];showBanner(msg);save();renderGuided()}
-function renderGuided(){const e=eff(),T=+e.target/1000;$('gInfo').textContent=(e.clef==='tb'?'Treble and bass':'Treble')+', '+e.len+(e.len==='1'?' note':' notes')+' per card, target '+T+' s per note. '+(S.unl.t<8?'Bass joins when you have 8 treble notes ('+S.unl.t+' so far). ':'')+'Sharps and flats open per clef after its first 8 notes.'}
+function guidedStep(clean){const msg=guidedProgress(S,clean);if(msg){showBanner(msg);save();renderGuided()}}
+function renderGuided(){const e=eff(S),T=+e.target/1000;$('gInfo').textContent=(e.clef==='tb'?'Treble and bass':'Treble')+', '+e.len+(e.len==='1'?' note':' notes')+' per card, target '+T+' s per note. '+(S.unl.t<8?'Bass joins when you have 8 treble notes ('+S.unl.t+' so far). ':'')+'Sharps and flats open per clef after its first 8 notes.'}
 // --- recording
 // spec: MAST#statistics
-function record(k,ok,dt){const s=S.st[k]||(S.st[k]={n:0,c:0,a:0,t:0,k:0,last:0});s.n++;if(ok)s.c++;s.a=s.n===1?(ok?1:0):s.a+.2*((ok?1:0)-s.a);if(ok)s.t=s.t?s.t+.25*(dt-s.t):dt;s.k=ok&&dt<=tgt()?s.k+1:0;s.last=S.trial++;if(S.intro[k]>0)S.intro[k]--;sess.n++;if(ok){sess.c++;sess.t+=dt}checkUnlock();save()}
+function record(k,ok,dt){recordAttempt(S,k,ok,dt);sess.n++;if(ok){sess.c++;sess.t+=dt}checkUnlock();save()}
 // spec: MAST#unlocking
-function checkUnlock(){for(const t of active()){const u=unlockedOf(t),av=avail(t);if(S.unl[t]<av.length&&u.every(mastered)){S.unl[t]++;const nk=TR[t].c+':'+av[S.unl[t]-1];S.intro[nk]=3;showBanner('New note unlocked: '+av[S.unl[t]-1].replace('#','♯').replace(/b(\d)/,'♭$1')+' ('+TR[t].label.toLowerCase()+')');buildKb()}}}
+function checkUnlock(){const opened=unlockNext(S);for(const{track,note}of opened)showBanner('New note unlocked: '+display(note)+' ('+TR[track].label.toLowerCase()+')');if(opened.length)buildKb()}
 let bt;function showBanner(t){$('banner').textContent=t;clearTimeout(bt);bt=setTimeout(()=>$('banner').textContent='',4000)}
 // --- input
-function play(m){sound(m);if(!card||card.i>=card.items.length)return;const k=card.items[card.i],tm=parse(k).m;const ok=eff().oct==='any'?((m-tm)%12+12)%12===0:m===tm;
+function play(m){sound(m);if(!card||card.i>=card.items.length)return;const k=card.items[card.i],ok=isCorrect(S,k,m);
  if(ok){const now=performance.now();record(k,!card.err[card.i],now-card.t0);flash(m,'ok');card.ghost=null;card.i++;card.t0=now;if(card.i>=card.items.length){if(S.mode==='guided')guidedStep(!card.err.some(Boolean));drawStaff();stats();const c=card;setTimeout(()=>{if(card===c)newCard()},240);return}}
  else{card.err[card.i]=true;card.miss[card.i]=(card.miss[card.i]||0)+1;if(card.miss[card.i]>=2)card.hint[card.i]=true;card.ghost={i:card.i,m};flash(m,'bad')}
  drawStaff();stats()}
@@ -181,9 +154,9 @@ function drawStaff(){const svg=$('staff');if(!card){svg.innerHTML='';return}cons
   if(card.ghost&&card.ghost.i===i){const gm=card.ghost.m,o=Math.floor(gm/12)-1,pc=gm%12,li=SEMI.indexOf(pc)>=0?SEMI.indexOf(pc):SEMI.indexOf(pc-1),a=SEMI.indexOf(pc)>=0?0:1;h+=`<g opacity=".8">${head(x+(n>1?0:34),{d:o*7+li,a},bad,'')}</g>`}});
  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('preserveAspectRatio','xMinYMid meet');svg.innerHTML=h}
 // --- keyboard
-let kbRange='',kbLo=0,kbHi=127;function buildKb(){const ms=pool().map(k=>parse(k).m);if(!ms.length)return;let lo=Math.min(...ms),hi=Math.max(...ms);lo=Math.min(lo,60)-2;hi=Math.max(hi,60)+2;lo=lo-((lo%12)+12)%12;hi=hi-(hi%12)+11;if(hi-lo<35){hi=lo+35}const key=lo+'-'+hi+eff().labels;if(key===kbRange)return;kbRange=key;kbLo=lo;kbHi=hi;
+let kbRange='',kbLo=0,kbHi=127;function buildKb(){const ms=pool(S).map(k=>parse(k).m);if(!ms.length)return;let lo=Math.min(...ms),hi=Math.max(...ms);lo=Math.min(lo,60)-2;hi=Math.max(hi,60)+2;lo=lo-((lo%12)+12)%12;hi=hi-(hi%12)+11;if(hi-lo<35){hi=lo+35}const key=lo+'-'+hi+eff(S).labels;if(key===kbRange)return;kbRange=key;kbLo=lo;kbHi=hi;
  const kb=$('kb');let w='',bl='',wi=0;const nW=[];for(let m=lo;m<=hi;m++)if(SEMI.includes(m%12))nW.push(m);
- for(let m=lo;m<=hi;m++){const pc=m%12;if(SEMI.includes(pc)){const L=LET[SEMI.indexOf(pc)],o=Math.floor(m/12)-1;const lab=eff().labels==='all'?L+(pc===0?o:''):eff().labels==='c'&&pc===0?'C'+o:'';w+=`<div class="w" data-m="${m}">${lab}</div>`;wi++}else{bl+=`<div class="b" data-m="${m}" style="left:calc(${wi}/${nW.length}*100% - ${100/nW.length*0.3}%);width:${100/nW.length*.6}%"></div>`}}
+ for(let m=lo;m<=hi;m++){const pc=m%12;if(SEMI.includes(pc)){const L=LET[SEMI.indexOf(pc)],o=Math.floor(m/12)-1;const lab=eff(S).labels==='all'?L+(pc===0?o:''):eff(S).labels==='c'&&pc===0?'C'+o:'';w+=`<div class="w" data-m="${m}">${lab}</div>`;wi++}else{bl+=`<div class="b" data-m="${m}" style="left:calc(${wi}/${nW.length}*100% - ${100/nW.length*0.3}%);width:${100/nW.length*.6}%"></div>`}}
  kb.innerHTML=w+bl;kb.style.minWidth=(nW.length*34)+'px';requestAnimationFrame(()=>{const kw=$('kbwrap');kw.scrollLeft=(kw.scrollWidth-kw.clientWidth)/2})}
 $('kb').addEventListener('pointerdown',e=>{const el=e.target.closest('[data-m]');if(!el)return;e.preventDefault();play(+el.dataset.m)});
 function flash(m,cls){const el=document.querySelector(`#kb [data-m="${m}"]`);if(!el)return;el.classList.add(cls);setTimeout(()=>el.classList.remove(cls),cls==='bad'?420:200)}
@@ -231,20 +204,20 @@ document.addEventListener('pointerdown',()=>{if(AC&&AC.state==='suspended')AC.re
 // spec: MIDI#key-presses
 $('midiBtn').addEventListener('click',async()=>{const st=$('midiSt');if(!navigator.requestMIDIAccess){st.textContent='This browser has no Web MIDI (iPhone/iPad never do). Tap the on-screen keys.';return}try{const acc=await navigator.requestMIDIAccess();const hook=()=>{let n=0;acc.inputs.forEach(i=>{i.onmidimessage=e=>{const[s,no,v]=e.data;if((s&240)===144&&v>0)play(no)};n++});midiOn=n>0;uiInput();st.textContent=n?`Listening to ${n} MIDI input${n>1?'s':''}.`:'No MIDI device found. Plug it in and press Connect again.'};hook();acc.onstatechange=hook}catch(e){st.textContent='MIDI is blocked in this viewer. Open the standalone file in Chrome or Edge to use it.'}});
 // --- UI
-function stats(){$('sN').textContent=sess.n;$('sA').textContent=sess.n?Math.round(sess.c/sess.n*100)+'%':'–';$('sT').textContent=sess.c?(sess.t/sess.c/1000).toFixed(2)+' s':'–';$('sP').textContent=pool().length;renderProgress()}
+function stats(){$('sN').textContent=sess.n;$('sA').textContent=sess.n?Math.round(sess.c/sess.n*100)+'%':'–';$('sT').textContent=sess.c?(sess.t/sess.c/1000).toFixed(2)+' s':'–';$('sP').textContent=pool(S).length;renderProgress()}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-function renderProgress(){let h='';for(const t of active()){const T=TR[t],av=avail(t),u=S.unl[t];h+=`<h2 style="font-size:17px">${esc(T.label)} <span class="note" style="font-weight:400">${u} of ${T.lad.length} unlocked</span></h2><div class="tiles">`;
+function renderProgress(){let h='';for(const t of active(S)){const T=TR[t],av=avail(S,t),u=S.unl[t];h+=`<h2 style="font-size:17px">${esc(T.label)} <span class="note" style="font-weight:400">${u} of ${T.lad.length} unlocked</span></h2><div class="tiles">`;
   T.lad.forEach((n,i)=>{const k=T.c+':'+n,s=S.st[k],disp=n.replace('#','♯').replace(/b(\d)/,'♭$1');if(i>=u||!av.includes(n)){h+=`<div class="tile lock">${esc(disp)}<small>locked</small></div>`;return}
-   const sc=s?Math.min(1,s.n/5)*Math.min(1,s.a/.9)*Math.min(1,tgt()/Math.max(s.t,1)):0;h+=`<div class="tile" style="border-color:${mastered(k)?'var(--ok)':'var(--line)'}">${esc(disp)}<small>${s?Math.round(s.a*100)+'% · '+(s.t?(s.t/1000).toFixed(1)+'s':'–'):'new'}</small><div class="bar"><i style="width:${Math.round(sc*100)}%"></i></div></div>`});
-  h+='</div>';const m=unlockedOf(t).filter(mastered).length;if(u<av.length)h+=`<p class="next">Next up: ${esc(av[u].replace('#','♯').replace(/b(\d)/,'♭$1'))}, once all ${u} are mastered (${m} are now).</p>`;else if(u<T.lad.length)h+=`<p class="next">More unlock here as you add natural notes.</p>`}
- const P=pool();if(P.length>=6&&P.every(mastered)&&S.mode==='custom'&&+S.set.len<6)h+=`<p class="next" style="color:var(--ok)">Everything in your pool is mastered at this length. Try more notes per card.</p>`;
+   const sc=s?Math.min(1,s.n/5)*Math.min(1,s.a/.9)*Math.min(1,tgt(S)/Math.max(s.t,1)):0;h+=`<div class="tile" style="border-color:${mastered(S,k)?'var(--ok)':'var(--line)'}">${esc(disp)}<small>${s?Math.round(s.a*100)+'% · '+(s.t?(s.t/1000).toFixed(1)+'s':'–'):'new'}</small><div class="bar"><i style="width:${Math.round(sc*100)}%"></i></div></div>`});
+  h+='</div>';const m=unlockedOf(S,t).filter(k=>mastered(S,k)).length;if(u<av.length)h+=`<p class="next">Next up: ${esc(av[u].replace('#','♯').replace(/b(\d)/,'♭$1'))}, once all ${u} are mastered (${m} are now).</p>`;else if(u<T.lad.length)h+=`<p class="next">More unlock here as you add natural notes.</p>`}
+ const P=pool(S);if(P.length>=6&&P.every(k=>mastered(S,k))&&S.mode==='custom'&&+S.set.len<6)h+=`<p class="next" style="color:var(--ok)">Everything in your pool is mastered at this length. Try more notes per card.</p>`;
  $('progress').innerHTML=h}
 function syncSeg(){document.querySelectorAll('.seg[data-k]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',S.set[g.dataset.k]===b.dataset.v)))}
 function modeUI(){$('customRows').hidden=S.mode!=='custom';$('gInfo').hidden=S.mode!=='guided';document.querySelectorAll('#modeSeg button').forEach(b=>b.setAttribute('aria-pressed',S.mode===b.dataset.v));document.querySelectorAll('#kbSeg button').forEach(b=>b.setAttribute('aria-pressed',(dev.kb||'auto')===b.dataset.v));renderGuided()}
-document.querySelectorAll('.seg[data-k]').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.set[g.dataset.k]=b.dataset.v;ensureAcc();syncSeg();buildKb();if(g.dataset.k!=='sound'&&g.dataset.k!=='labels'&&g.dataset.k!=='oct'&&g.dataset.k!=='mic')newCard();stats();renderGuided();save()}));
+document.querySelectorAll('.seg[data-k]').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.set[g.dataset.k]=b.dataset.v;ensureAcc(S);syncSeg();buildKb();if(g.dataset.k!=='sound'&&g.dataset.k!=='labels'&&g.dataset.k!=='oct'&&g.dataset.k!=='mic')newCard();stats();renderGuided();save()}));
 $('modeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.mode=b.dataset.v;modeUI();newCard();stats();save()});
 $('kbSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;dev.kb=b.dataset.v;saveDev();modeUI();uiInput()});
-let armed=0;$('resetBtn').addEventListener('click',()=>{const b=$('resetBtn');if(!armed){armed=1;b.textContent='Tap again to erase everything';setTimeout(()=>{armed=0;b.textContent='Reset all progress'},3000);return}armed=0;b.textContent='Reset all progress';const keep=S.set,ep=S.epoch+1,mode=S.mode;S=fresh();S.set=keep;S.epoch=ep;S.mode=mode;ensureAcc();kbRange='';buildKb();newCard();stats();save()});
+let armed=0;$('resetBtn').addEventListener('click',()=>{const b=$('resetBtn');if(!armed){armed=1;b.textContent='Tap again to erase everything';setTimeout(()=>{armed=0;b.textContent='Reset all progress'},3000);return}armed=0;b.textContent='Reset all progress';S=reset(S);kbRange='';buildKb();newCard();stats();save()});
 // --- persistence: device copy always, shared save through the server when reachable
 const SYNC_KEY='ndrill-sync',hex=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>b.toString(16).padStart(2,'0')).join('');
 let sy=null;try{sy=JSON.parse(localStorage.getItem(SYNC_KEY)||'null')}catch(e){}
@@ -254,11 +227,6 @@ const setSync=t=>{$('sync').textContent=t};
 let pushing=false,again=false,wt;
 const persist=()=>{try{localStorage.setItem('ndrill',JSON.stringify(S))}catch(e){}};
 function save(){S.saved=Date.now();persist();clearTimeout(wt);wt=setTimeout(push,3000)}
-// per note the entry with more attempts wins; a reset (higher epoch) beats everything older
-// spec: SYNC#merging
-function merge(a,b){if((a.epoch||0)!==(b.epoch||0))return adopt((a.epoch||0)>(b.epoch||0)?a:b);const nw=(a.saved||0)>=(b.saved||0)?a:b,o=adopt(nw);o.trial=Math.max(a.trial||0,b.trial||0);
- for(const k of Object.keys(Object.assign({},a.unl,b.unl)))o.unl[k]=Math.max((a.unl||{})[k]||0,(b.unl||{})[k]||0);
- const st={},sa=a.st||{},sb=b.st||{};for(const k of new Set([...Object.keys(sa),...Object.keys(sb)])){const x=sa[k],y=sb[k];st[k]=!x?y:!y?x:x.n!==y.n?(x.n>y.n?x:y):(x.last>=y.last?x:y)}o.st=st;return o}
 function applyState(m){S=m;persist();syncSeg();modeUI();kbRange='';newCard();stats()}
 async function api(method,path,body){const r=await fetch('/api'+path,{method,headers:{authorization:'Bearer '+sy.secret},body:body?JSON.stringify(body):undefined});let j=null;try{j=await r.json()}catch(e){}return{status:r.status,j}}
 async function push(){if(pushing){again=true;return}pushing=true;
@@ -287,7 +255,7 @@ $('joinBtn').addEventListener('click',async()=>{const st=$('joinSt');try{const r
 $('copyBtn').addEventListener('click',async()=>{const t=JSON.stringify(S);$('xfer').value=t;try{await navigator.clipboard.writeText(t);$('xferSt').textContent='Copied.'}catch(e){$('xfer').select();$('xferSt').textContent='Select all in the box and copy it.'}});
 $('loadBtn').addEventListener('click',()=>{try{const d=JSON.parse($('xfer').value);if(!d||d.v!==1||typeof d.st!=='object')throw 0;const keep=S.set;S=adopt(d);syncSeg();modeUI();kbRange='';buildKb();newCard();stats();save();$('xferSt').textContent='Loaded.'}catch(e){$('xferSt').textContent='That doesn’t look like drill progress.'}});
 // --- start
-measure();ensureAcc();syncSeg();modeUI();buildKb();newCard();stats();uiInput();pull();
+measure();ensureAcc(S);syncSeg();modeUI();buildKb();newCard();stats();uiInput();pull();
 if(navigator.permissions&&navigator.permissions.query)navigator.permissions.query({name:'microphone'}).then(p=>{if(p.state==='granted')startMic(true)}).catch(()=>{});
 Promise.race([document.fonts.load('40px "Noto Music"','𝄞𝄢♯♭'),new Promise(r=>setTimeout(r,2500))]).then(()=>{measure();drawStaff()}).catch(()=>{});
 }
