@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Note Reading Drill</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Music&text=%F0%9D%84%9E%F0%9D%84%A2%E2%99%AF%E2%99%AD&display=block">
+<style>
+/* VOICE: a quiet practice tool, like a keybr session for the stave — no fuss, just the next card.
+   IDEA: a sheet of manuscript paper resting on a piano's fallboard.
+   PICTURE: the stave with the current card, large, directly above a playable keyboard.
+   COLOUR and TYPE: paper white / ink black, felt red for misses, cobalt for hits; Atkinson Hyperlegible.
+   LAYOUT: stave, keys, then settings and the note-by-note mastery map below. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15171b);--ink:light-dark(#16181d,#ecebe7);--mute:light-dark(#646a73,#9aa0a8);--line:light-dark(#d9dce1,#2c3038);--band:light-dark(#f3f4f6,#1d2026);--ok:light-dark(#2451c4,#7ea3ff);--bad:light-dark(#cf2e3a,#ff6f78);--paper:light-dark(#ffffff,#1b1e23)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:980px;margin:0 auto;padding:16px max(4vw,14px) 40px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px}
+h1{font-size:clamp(24px,4vw,34px);line-height:1.05;margin:0;text-wrap:balance}
+.stats{display:flex;gap:16px;color:var(--mute);font-size:14px;flex-wrap:wrap}
+.stats b{color:var(--ink);font-variant-numeric:tabular-nums}
+.sheet{margin-top:14px;background:var(--paper);border:1px solid var(--line);border-radius:14px;position:relative}
+#staff{display:block;width:100%;height:clamp(150px,28vh,250px)}
+.banner{position:absolute;left:12px;top:10px;font-size:14px;color:var(--ok);font-weight:700}
+.kbwrap{margin-top:12px;overflow-x:auto;border-radius:10px;-webkit-overflow-scrolling:touch}
+#kb{position:relative;display:flex;height:clamp(130px,22vh,190px);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.w{flex:1 0 34px;background:#fbfbfa;border:1px solid #9aa0a8;border-left:0;border-radius:0 0 6px 6px;position:relative;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;font-size:13px;color:#6b7078}
+.w:first-child{border-left:1px solid #9aa0a8}
+.b{position:absolute;top:0;height:60%;background:#1c1d21;border-radius:0 0 5px 5px;z-index:2;box-shadow:0 2px 0 #000}
+.w.ok,.b.ok{background:var(--ok)}.w.bad,.b.bad{background:var(--bad)}
+.w.ok,.w.bad{color:#fff}
+.band{background:var(--band);border-radius:14px;padding:16px;margin-top:18px}
+h2{font-size:20px;margin:0 0 10px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:10px 0}
+.row>span{width:8.5em;color:var(--mute);font-size:14px}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
+.note{font-size:14px;color:var(--mute);margin:6px 0 0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;margin:8px 0 14px}
+.tile{border-radius:8px;padding:6px 4px;text-align:center;font-size:14px;line-height:1.2;border:1px solid var(--line);background:var(--bg)}
+.tile small{display:block;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.tile.lock{opacity:.4;border-style:dashed}
+.tile .bar{height:4px;border-radius:2px;background:var(--line);margin-top:5px;overflow:hidden}
+.tile .bar i{display:block;height:100%;background:var(--ok)}
+.next{font-size:14px;color:var(--mute);margin:-4px 0 14px}
+#sync{font-size:13px;color:var(--mute)}
+@media (prefers-reduced-motion:no-preference){.w,.b{transition:background .12s}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Note reading drill</h1>
+    <div class="stats"><span>Session <b id="sN">0</b></span><span>Accuracy <b id="sA">–</b></span><span>Avg <b id="sT">–</b></span><span>Pool <b id="sP">0</b></span></div>
+  </header>
+  <div class="sheet"><div class="banner" id="banner"></div><svg id="staff" role="img" aria-label="Notes to play"></svg></div>
+  <div class="kbwrap" id="kbwrap"><div id="kb"></div></div>
+  <p class="note" id="hint">Read the note, play it. Wrong keys show in red where you went; you stay on the note until you hit it.</p>
+
+  <section class="band">
+    <h2>Practice</h2>
+    <div class="row"><span>Stave</span><div class="seg" data-k="clef"><button data-v="t">Treble (right hand)</button><button data-v="b">Bass (left hand)</button><button data-v="tb">Both, mixed</button></div></div>
+    <div class="row"><span>Notes per card</span><div class="seg" data-k="len"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="6">6</button></div></div>
+    <div class="row"><span>Sharps &amp; flats</span><div class="seg" data-k="acc"><button data-v="0">Off</button><button data-v="1">On</button></div></div>
+    <div class="row"><span>Target per note</span><div class="seg" data-k="target"><button data-v="3000">3 s</button><button data-v="2000">2 s</button><button data-v="1500">1.5 s</button><button data-v="1000">1 s</button><button data-v="700">0.7 s</button></div></div>
+    <div class="row"><span>Key labels</span><div class="seg" data-k="labels"><button data-v="none">None</button><button data-v="c">C only</button><button data-v="all">All</button></div></div>
+    <div class="row"><span>Octave</span><div class="seg" data-k="oct"><button data-v="exact">Exact key</button><button data-v="any">Any octave</button></div></div>
+    <div class="row"><span>Sound</span><div class="seg" data-k="sound"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
+    <div class="row"><span>Acoustic piano</span><button id="micBtn">Listen with mic</button><span id="micSt" class="note" style="width:auto;margin:0"></span></div>
+    <div class="row"><span>Mic sensitivity</span><div class="seg" data-k="mic"><button data-v="1">Low (noisy room)</button><button data-v="2">Medium</button><button data-v="3">High (soft playing)</button></div></div>
+    <div class="row"><span>MIDI keyboard</span><button id="midiBtn">Connect</button><span id="midiSt" class="note" style="width:auto;margin:0"></span></div>
+  </section>
+
+  <section class="band">
+    <h2>Mastery map</h2>
+    <p class="note" style="margin-top:-4px">A new note unlocks when every unlocked note has 8+ tries, 90%+ first-try accuracy and an average under your target time. Weak and overdue notes come up more often.</p>
+    <div id="progress"></div>
+    <details style="margin:8px 0"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center">Move progress between copies</summary>
+      <p class="note">Copy your progress here, then paste it into the other copy (for example the standalone mic version) and press Load.</p>
+      <textarea id="xfer" rows="3" style="width:100%;font:14px ui-monospace,monospace;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px"></textarea>
+      <div class="row"><button id="copyBtn">Copy my progress</button><button id="loadBtn">Load pasted progress</button><span id="xferSt" class="note" style="width:auto;margin:0"></span></div>
+    </details>
+    <div class="row"><button id="resetBtn">Reset all progress</button><span id="sync"></span></div>
+  </section>
+</div>
+<script>
+{
+const LET='CDEFGAB',SEMI=[0,2,4,5,7,9,11];
+const parse=k=>{const c=k[0],n=k.slice(2),l=n[0],a=n[1]==='#'?1:n[1]==='b'?-1:0,o=+n.slice(a?2:1),li=LET.indexOf(l);return{c,l,a,o,li,m:12*(o+1)+SEMI[li]+a,d:o*7+li,name:n}};
+const NAT={t:['C4','E4','G4','D4','F4','A4','B4','C5','D5','E5','F5','G5','B3','A3','A5','B5','C6','G3','F3'],b:['C3','E3','G3','D3','F3','A3','B3','C4','B2','A2','G2','F2','E2','D2','C2','D4','E4']};
+const accLadder=c=>NAT[c].flatMap(n=>{const l=n[0],o=n.slice(1),r=[];if(l!=='E'&&l!=='B')r.push(l+'#'+o);if(l!=='C'&&l!=='F')r.push(l+'b'+o);return r});
+const TR={t:{c:'t',lad:NAT.t,label:'Treble'},b:{c:'b',lad:NAT.b,label:'Bass'},ta:{c:'t',lad:accLadder('t'),acc:1,label:'Treble sharps & flats'},ba:{c:'b',lad:accLadder('b'),acc:1,label:'Bass sharps & flats'}};
+const fresh=()=>({v:1,saved:0,trial:0,unl:{t:3,b:3,ta:0,ba:0},st:{},intro:{},set:{clef:'t',len:'1',acc:'0',target:'2000',labels:'c',oct:'exact',sound:'1',mic:'2'}});
+let S=fresh();
+try{const l=JSON.parse(localStorage.getItem('ndrill')||'null');if(l&&l.v===1)S=Object.assign(fresh(),l,{set:Object.assign(fresh().set,l.set)})}catch(e){}
+const $=id=>document.getElementById(id);
+const tgt=()=>+S.set.target;
+// --- tracks / pool
+const avail=t=>{const T=TR[t];if(!T.acc)return T.lad;const nat=new Set(NAT[T.c].slice(0,S.unl[T.c]));return T.lad.filter(n=>nat.has(n[0]+n.slice(2)))};
+const unlockedOf=t=>avail(t).slice(0,S.unl[t]).map(n=>TR[t].c+':'+n);
+const active=()=>{const cl=S.set.clef==='tb'?['t','b']:[S.set.clef];return cl.flatMap(c=>S.set.acc==='1'?[c,c+'a']:[c])};
+const pool=()=>active().flatMap(unlockedOf);
+const mastered=k=>{const s=S.st[k];return !!s&&s.n>=8&&s.a>=.9&&s.t<=tgt()};
+function ensureAcc(){if(S.set.acc!=='1')return;for(const t of active())if(TR[t].acc&&S.unl[t]<2)S.unl[t]=Math.min(2,avail(t).length)}
+// --- selection
+function weight(k){const s=S.st[k];if(!s)return 4;let w=.25+(1-s.a)*4+Math.max(0,Math.min(2,s.t/tgt()-1))*1.5+(s.n<8?1.5:0);const iv=2**Math.min(s.k,6),over=(S.trial-s.last)/iv;w+=Math.min(over,2)*.6;if(S.intro[k]>0)w+=3;return w}
+function pick(list,avoid){const c=list.length>1?list.filter(k=>k!==avoid):list;let tot=0;const ws=c.map(k=>(tot+=weight(k),tot));let r=Math.random()*tot;return c[ws.findIndex(x=>x>=r)]||c[0]}
+let card=null,sess={n:0,c:0,t:0};
+function newCard(){const P=pool();if(!P.length)return;const first=pick(P,card&&card.items[card.items.length-1]);const same=P.filter(k=>k[0]===first[0]);const items=[first];while(items.length<+S.set.len)items.push(pick(same,items[items.length-1]));card={items,i:0,t0:performance.now(),err:[],miss:[],ghost:null,hint:items.map(k=>S.intro[k]>0)};drawStaff()}
+// --- recording
+function record(k,ok,dt){const s=S.st[k]||(S.st[k]={n:0,c:0,a:0,t:0,k:0,last:0});s.n++;if(ok)s.c++;s.a=s.n===1?(ok?1:0):s.a+.2*((ok?1:0)-s.a);if(ok)s.t=s.t?s.t+.25*(dt-s.t):dt;s.k=ok&&dt<=tgt()?s.k+1:0;s.last=S.trial++;if(S.intro[k]>0)S.intro[k]--;sess.n++;if(ok){sess.c++;sess.t+=dt}checkUnlock();save()}
+function checkUnlock(){for(const t of active()){const u=unlockedOf(t),av=avail(t);if(S.unl[t]<av.length&&u.every(mastered)){S.unl[t]++;const nk=TR[t].c+':'+av[S.unl[t]-1];S.intro[nk]=3;showBanner('New note unlocked: '+av[S.unl[t]-1].replace('#','♯').replace(/b(\d)/,'♭$1')+' ('+TR[t].label.toLowerCase()+')');buildKb()}}}
+let bt;function showBanner(t){$('banner').textContent=t;clearTimeout(bt);bt=setTimeout(()=>$('banner').textContent='',4000)}
+// --- input
+function play(m){sound(m);if(!card||card.i>=card.items.length)return;const k=card.items[card.i],tm=parse(k).m;const ok=S.set.oct==='any'?((m-tm)%12+12)%12===0:m===tm;
+ if(ok){const now=performance.now();record(k,!card.err[card.i],now-card.t0);flash(m,'ok');card.ghost=null;card.i++;card.t0=now;if(card.i>=card.items.length){drawStaff();stats();const c=card;setTimeout(()=>{if(card===c)newCard()},240);return}}
+ else{card.err[card.i]=true;card.miss[card.i]=(card.miss[card.i]||0)+1;if(card.miss[card.i]>=2)card.hint[card.i]=true;card.ghost={i:card.i,m};flash(m,'bad')}
+ drawStaff();stats()}
+// --- glyph metrics (ink box measured on canvas, so any music font lines up)
+const GM={};function measure(){const cv=document.createElement('canvas');cv.width=cv.height=400;const x=cv.getContext('2d');for(const ch of['𝄞','𝄢','♯','♭']){x.clearRect(0,0,400,400);x.font='200px "Noto Music","Apple Symbols","Segoe UI Symbol",serif';x.textBaseline='alphabetic';x.fillStyle='#000';x.fillText(ch,60,280);const d=x.getImageData(0,0,400,400).data;let t=400,b=-1,l=400,r=-1;for(let y=0;y<400;y++)for(let X=0;X<400;X++)if(d[(y*400+X)*4+3]>40){if(y<t)t=y;if(y>b)b=y;if(X<l)l=X;if(X>r)r=X}GM[ch]=b<0?null:{top:(t-280)/200,bot:(b-280)/200,l:(l-60)/200,r:(r-60)/200}}}
+function glyph(ch,x,top,bot,fill,anchorRight){const g=GM[ch];if(!g)return'';const fs=(bot-top)/(g.bot-g.top),y=top-g.top*fs,gx=anchorRight?x-g.r*fs:x-g.l*fs;return`<text x="${gx.toFixed(1)}" y="${y.toFixed(1)}" font-size="${fs.toFixed(1)}" style="fill:${fill}" font-family="'Noto Music','Apple Symbols','Segoe UI Symbol',serif">${ch}</text>`}
+// --- stave
+const SP=12,TOP=60,REF={t:38,b:26};
+function drawStaff(){const svg=$('staff');if(!card){svg.innerHTML='';return}const c=card.items[0][0],n=card.items.length,col=n>4?52:64,W=Math.max(300,96+n*col+30),H=172,yd=d=>TOP+(REF[c]-d)*SP/2,top=REF[c],bot=top-8;const ink='var(--ink)',ok='var(--ok)',bad='var(--bad)';
+ let h='';for(let i=0;i<5;i++)h+=`<line x1="6" x2="${W-6}" y1="${TOP+i*SP}" y2="${TOP+i*SP}" style="stroke:${ink}" stroke-opacity=".75" stroke-width="1.3"/>`;
+ h+=c==='t'?glyph('𝄞',10,TOP-1.6*SP,TOP+5.5*SP,ink):glyph('𝄢',12,TOP-.05*SP,TOP+3.15*SP,ink);
+ const head=(x,p,fill,label)=>{const y=yd(p.d);let s='';for(let d=bot-2;d>=p.d;d-=2)s+=`<line x1="${x-14}" x2="${x+14}" y1="${yd(d)}" y2="${yd(d)}" style="stroke:${fill}" stroke-width="1.4"/>`;for(let d=top+2;d<=p.d;d+=2)s+=`<line x1="${x-14}" x2="${x+14}" y1="${yd(d)}" y2="${yd(d)}" style="stroke:${fill}" stroke-width="1.4"/>`;
+  s+=`<ellipse cx="${x}" cy="${y}" rx="${SP*.72}" ry="${SP*.5}" style="fill:${fill}"/><ellipse cx="${x}" cy="${y}" rx="${SP*.36}" ry="${SP*.24}" style="fill:var(--paper)" transform="rotate(-35 ${x} ${y})"/>`;
+  if(p.a)s+=p.a>0?glyph('♯',x-13,y-1.35*SP,y+1.35*SP,fill,true):glyph('♭',x-13,y-1.75*SP,y+.55*SP,fill,true);
+  if(label)s+=`<text x="${x}" y="${H-6}" text-anchor="middle" font-size="15" font-weight="700" style="fill:${fill}">${label}</text>`;return s};
+ card.items.forEach((k,i)=>{const x=96+i*col+col/2,p=parse(k);const fill=i<card.i?ok:ink;const lab=card.hint[i]?p.name.replace('#','♯').replace(/b(\d)/,'♭$1'):'';if(i===card.i&&n>1)h+=`<rect x="${x-col/2+6}" y="${H-21}" width="${col-12}" height="3" rx="1.5" style="fill:${ok}"/>`;h+=head(x,p,fill,lab);
+  if(card.ghost&&card.ghost.i===i){const gm=card.ghost.m,o=Math.floor(gm/12)-1,pc=gm%12,li=SEMI.indexOf(pc)>=0?SEMI.indexOf(pc):SEMI.indexOf(pc-1),a=SEMI.indexOf(pc)>=0?0:1;h+=`<g opacity=".8">${head(x+(n>1?0:34),{d:o*7+li,a},bad,'')}</g>`}});
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('preserveAspectRatio','xMinYMid meet');svg.innerHTML=h}
+// --- keyboard
+let kbRange='';function buildKb(){const ms=pool().map(k=>parse(k).m);if(!ms.length)return;let lo=Math.min(...ms),hi=Math.max(...ms);lo=Math.min(lo,60)-2;hi=Math.max(hi,60)+2;lo=lo-((lo%12)+12)%12;hi=hi-(hi%12)+11;if(hi-lo<35){hi=lo+35}const key=lo+'-'+hi+S.set.labels;if(key===kbRange)return;kbRange=key;
+ const kb=$('kb');let w='',bl='',wi=0;const nW=[];for(let m=lo;m<=hi;m++)if(SEMI.includes(m%12))nW.push(m);
+ for(let m=lo;m<=hi;m++){const pc=m%12;if(SEMI.includes(pc)){const L=LET[SEMI.indexOf(pc)],o=Math.floor(m/12)-1;const lab=S.set.labels==='all'?L+(pc===0?o:''):S.set.labels==='c'&&pc===0?'C'+o:'';w+=`<div class="w" data-m="${m}">${lab}</div>`;wi++}else{bl+=`<div class="b" data-m="${m}" style="left:calc(${wi}/${nW.length}*100% - ${100/nW.length*0.3}%);width:${100/nW.length*.6}%"></div>`}}
+ kb.innerHTML=w+bl;kb.style.minWidth=(nW.length*34)+'px';requestAnimationFrame(()=>{const kw=$('kbwrap');kw.scrollLeft=(kw.scrollWidth-kw.clientWidth)/2})}
+$('kb').addEventListener('pointerdown',e=>{const el=e.target.closest('[data-m]');if(!el)return;e.preventDefault();play(+el.dataset.m)});
+function flash(m,cls){const el=document.querySelector(`#kb [data-m="${m}"]`);if(!el)return;el.classList.add(cls);setTimeout(()=>el.classList.remove(cls),cls==='bad'?420:200)}
+// --- sound
+let AC=null;function sound(m){if(S.set.sound!=='1'||micOn)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const f=440*2**((m-69)/12),t=AC.currentTime,g=AC.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.28,t+.008);g.gain.exponentialRampToValueAtTime(.001,t+1.4);g.connect(AC.destination);for(const[type,mul,v]of[['triangle',1,1],['sine',2,.3]]){const o=AC.createOscillator(),og=AC.createGain();o.type=type;o.frequency.value=f*mul;og.gain.value=v;o.connect(og).connect(g);o.start(t);o.stop(t+1.5)}}catch(e){}}
+// --- microphone pitch detection (McLeod NSDF), onset-gated
+let micOn=false,an=null,mbuf=null,nsdf=null;
+function pitch(b,sr){const N=b.length,minL=Math.floor(sr/2200),maxL=Math.min(N>>1,Math.ceil(sr/60));if(!nsdf||nsdf.length<maxL+2)nsdf=new Float32Array(maxL+2);
+ for(let t=minL;t<=maxL;t++){let ac=0,m=0;for(let i=0,e=N-t;i<e;i++){const a=b[i],c=b[i+t];ac+=a*c;m+=a*a+c*c}nsdf[t]=m?2*ac/m:0}
+ const peaks=[];let neg=false,best=-1,bt=0;for(let t=minL;t<=maxL;t++){const v=nsdf[t];if(v<=0){if(best>0)peaks.push([bt,best]);neg=true;best=-1;continue}if(neg&&v>best){best=v;bt=t}}if(best>0)peaks.push([bt,best]);
+ if(!peaks.length)return null;const top=Math.max(...peaks.map(p=>p[1]));if(top<.6)return null;const [t]=peaks.find(p=>p[1]>=.88*top);
+ const a=nsdf[t-1]||0,c=nsdf[t+1]||0,d=a-2*nsdf[t]+c,sh=d?.5*(a-c)/d:0;return sr/(t+sh)}
+function micLoop(){if(!micOn)return;requestAnimationFrame(micLoop);an.getFloatTimeDomainData(mbuf);const now=performance.now(),L=mbuf.length;let r=0;for(let i=L-1024;i<L;i++)r+=mbuf[i]*mbuf[i];r=Math.sqrt(r/1024);
+ const th=[0,.03,.014,.006][+S.set.mic]||.014;M.floor=Math.min(r,M.floor*1.002+1e-5);
+ if(r>th&&r>M.floor*3&&r>M.prev*1.5&&now-M.on>120){M.on=now;M.votes=[];M.done=false}M.prev=r*.6+M.prev*.4;
+ const age=now-M.on;if(M.done||age<45)return;if(age>320){M.done=true;return}M.f^=1;if(M.f)return;
+ const f=pitch(mbuf.subarray(L-2048),AC.sampleRate);if(f)M.votes.push(Math.round(69+12*Math.log2(f/440)));
+ const c={};M.votes.forEach(x=>c[x]=(c[x]||0)+1);const ks=Object.keys(c).sort((x,y)=>c[y]-c[x]);
+ if(ks.length&&(c[ks[0]]>=3||age>260)){const m=+ks[0];M.done=true;$('micSt').textContent='Heard '+nm(m);play(m)}}
+const nm=m=>{const pc=((m%12)+12)%12,o=Math.floor(m/12)-1,i=SEMI.indexOf(pc);return i>=0?LET[i]+o:LET[SEMI.indexOf(pc-1)]+'♯'+o};
+const M={floor:.01,prev:0,on:0,votes:[],done:true,f:0};
+$('micBtn').addEventListener('click',async()=>{const st=$('micSt'),b=$('micBtn');if(micOn){micOn=false;M.stream&&M.stream.getTracks().forEach(t=>t.stop());b.textContent='Listen with mic';st.textContent='Mic off.';return}
+ try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw 0;M.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});AC=AC||new (window.AudioContext||window.webkitAudioContext)();await AC.resume();const src=AC.createMediaStreamSource(M.stream);an=AC.createAnalyser();an.fftSize=4096;src.connect(an);mbuf=new Float32Array(an.fftSize);micOn=true;b.textContent='Stop listening';st.textContent='Listening. Play one note at a time.';micLoop()}
+ catch(e){st.textContent='The mic is blocked here. Use the standalone copy (opened in Chrome or Safari) for mic input.'}});
+// --- MIDI
+$('midiBtn').addEventListener('click',async()=>{const st=$('midiSt');if(!navigator.requestMIDIAccess){st.textContent='This browser has no Web MIDI (iPhone/iPad never do). Tap the on-screen keys.';return}try{const acc=await navigator.requestMIDIAccess();const hook=()=>{let n=0;acc.inputs.forEach(i=>{i.onmidimessage=e=>{const[s,no,v]=e.data;if((s&240)===144&&v>0)play(no)};n++});st.textContent=n?`Listening to ${n} MIDI input${n>1?'s':''}.`:'No MIDI device found. Plug it in and press Connect again.'};hook();acc.onstatechange=hook}catch(e){st.textContent='MIDI is blocked in this viewer. Open the standalone file in Chrome or Edge to use it.'}});
+// --- UI
+function stats(){$('sN').textContent=sess.n;$('sA').textContent=sess.n?Math.round(sess.c/sess.n*100)+'%':'–';$('sT').textContent=sess.c?(sess.t/sess.c/1000).toFixed(2)+' s':'–';$('sP').textContent=pool().length;renderProgress()}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function renderProgress(){let h='';for(const t of active()){const T=TR[t],av=avail(t),u=S.unl[t];h+=`<h2 style="font-size:17px">${esc(T.label)} <span class="note" style="font-weight:400">${u} of ${T.lad.length} unlocked</span></h2><div class="tiles">`;
+  T.lad.forEach((n,i)=>{const k=T.c+':'+n,s=S.st[k],disp=n.replace('#','♯').replace(/b(\d)/,'♭$1');if(i>=u||!av.includes(n)){h+=`<div class="tile lock">${esc(disp)}<small>locked</small></div>`;return}
+   const sc=s?Math.min(1,s.n/8)*Math.min(1,s.a/.9)*Math.min(1,tgt()/Math.max(s.t,1)):0;h+=`<div class="tile" style="border-color:${mastered(k)?'var(--ok)':'var(--line)'}">${esc(disp)}<small>${s?Math.round(s.a*100)+'% · '+(s.t?(s.t/1000).toFixed(1)+'s':'–'):'new'}</small><div class="bar"><i style="width:${Math.round(sc*100)}%"></i></div></div>`});
+  h+='</div>';const m=unlockedOf(t).filter(mastered).length;if(u<av.length)h+=`<p class="next">Next up: ${esc(av[u].replace('#','♯').replace(/b(\d)/,'♭$1'))}, once all ${u} are mastered (${m} are now).</p>`;else if(u<T.lad.length)h+=`<p class="next">More unlock here as you add natural notes.</p>`}
+ const P=pool();if(P.length>=6&&P.every(mastered)&&+S.set.len<6)h+=`<p class="next" style="color:var(--ok)">Everything in your pool is mastered at this length. Try more notes per card.</p>`;
+ $('progress').innerHTML=h}
+function syncSeg(){document.querySelectorAll('.seg').forEach(g=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',S.set[g.dataset.k]===b.dataset.v)))}
+document.querySelectorAll('.seg').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.set[g.dataset.k]=b.dataset.v;ensureAcc();syncSeg();buildKb();if(g.dataset.k!=='sound'&&g.dataset.k!=='labels'&&g.dataset.k!=='oct')newCard();stats();save()}));
+let armed=0;$('resetBtn').addEventListener('click',()=>{const b=$('resetBtn');if(!armed){armed=1;b.textContent='Tap again to erase everything';setTimeout(()=>{armed=0;b.textContent='Reset all progress'},3000);return}armed=0;b.textContent='Reset all progress';const keep=S.set;S=fresh();S.set=keep;ensureAcc();kbRange='';buildKb();newCard();stats();save()});
+// --- persistence: device copy always, account copy when available
+let ref=null,writing=false,again=false,wt;
+function save(){S.saved=Date.now();try{localStorage.setItem('ndrill',JSON.stringify(S))}catch(e){}if(!ref)return;clearTimeout(wt);wt=setTimeout(push,3000)}
+async function push(){if(!ref)return;if(writing){again=true;return}writing=true;try{await ref.set(JSON.parse(JSON.stringify(S)));$('sync').textContent='Progress saved to your account.'}catch(e){$('sync').textContent='Saving on this device only.';if(e&&e.code==='invalid_argument')ref=null}writing=false;if(again){again=false;push()}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&ref)push()});
+(async()=>{let c=window.claude;for(let i=0;i<20&&!(c&&c.use);i++){await new Promise(r=>setTimeout(r,250));c=window.claude}if(!c||!c.use){$('sync').textContent='Saving on this device only.';return}
+ try{const[db,user]=await Promise.all([c.use('db'),c.use('user')]);const id=db&&user&&await user.id();if(!id){$('sync').textContent='Saving on this device only.';return}const r=db.doc('data/users/'+id+'/progress');const snap=await r.get();ref=r;
+  if(snap.exists){const d=JSON.parse(JSON.stringify(snap.data()));if(d&&d.v===1&&(d.saved||0)>(S.saved||0)){S=Object.assign(fresh(),d,{set:Object.assign(fresh().set,d.set)});syncSeg();kbRange='';buildKb();newCard();stats()}}
+  $('sync').textContent='Progress syncs to your account.'}catch(e){$('sync').textContent='Saving on this device only.'}})();
+$('copyBtn').addEventListener('click',async()=>{const t=JSON.stringify(S);$('xfer').value=t;try{await navigator.clipboard.writeText(t);$('xferSt').textContent='Copied.'}catch(e){$('xfer').select();$('xferSt').textContent='Select all in the box and copy it.'}});
+$('loadBtn').addEventListener('click',()=>{try{const d=JSON.parse($('xfer').value);if(!d||d.v!==1||typeof d.st!=='object')throw 0;const keep=S.set;S=Object.assign(fresh(),d,{set:Object.assign(fresh().set,d.set||keep)});syncSeg();kbRange='';buildKb();newCard();stats();save();$('xferSt').textContent='Loaded.'}catch(e){$('xferSt').textContent='That doesn’t look like drill progress.'}});
+// --- start
+measure();ensureAcc();syncSeg();buildKb();newCard();stats();
+Promise.race([document.fonts.load('40px "Noto Music"','𝄞𝄢♯♭'),new Promise(r=>setTimeout(r,2500))]).then(()=>{measure();drawStaff()}).catch(()=>{});
+}
+</script>
+</body>
+</html>
