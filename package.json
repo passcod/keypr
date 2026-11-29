@@ -1,0 +1,10 @@
+{
+  "name": "keypr",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "DATA_DIR=./data PORT=8080 node server.mjs"
+  },
+  "engines": {"node": ">=24"}
+}

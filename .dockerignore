@@ -1,3 +1,6 @@
 .git
 .jj
 .remember
+data
+node_modules
+docs
