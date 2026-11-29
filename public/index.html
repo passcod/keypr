@@ -155,7 +155,7 @@ function pitch(b,sr){const N=b.length,minL=Math.floor(sr/2200),maxL=Math.min(N>>
  if(!peaks.length)return null;const top=Math.max(...peaks.map(p=>p[1]));if(top<.6)return null;const [t]=peaks.find(p=>p[1]>=.88*top);
  const a=nsdf[t-1]||0,c=nsdf[t+1]||0,d=a-2*nsdf[t]+c,sh=d?.5*(a-c)/d:0;return sr/(t+sh)}
 function micLoop(){if(!micOn)return;requestAnimationFrame(micLoop);an.getFloatTimeDomainData(mbuf);const now=performance.now(),L=mbuf.length;let r=0;for(let i=L-1024;i<L;i++)r+=mbuf[i]*mbuf[i];r=Math.sqrt(r/1024);
- const th=[0,.03,.014,.006][+S.set.mic]||.014;if(!(M.frame++%6))$('micSt').textContent='Listening ('+AC.state+') level '+(r*1000).toFixed(1)+' / needs '+(Math.max(th,M.floor*3)*1000).toFixed(1)+(M.heard?' · Heard '+M.heard:'');M.floor=Math.min(r,M.floor*1.002+1e-5);
+ const th=[0,.0025,.0012,.0006][+S.set.mic]||.0012;if(!(M.frame++%6))$('micSt').textContent='Listening ('+AC.state+') level '+(r*1000).toFixed(1)+' / needs '+(Math.max(th,M.floor*3)*1000).toFixed(1)+(M.heard?' · Heard '+M.heard:'');M.floor=Math.min(r,M.floor*1.002+1e-5);
  if(r>th&&r>M.floor*3&&r>M.prev*1.5&&now-M.on>120){M.on=now;M.votes=[];M.done=false}M.prev=r*.6+M.prev*.4;
  const age=now-M.on;if(M.done||age<45)return;if(age>320){M.done=true;return}M.f^=1;if(M.f)return;
  const f=pitch(mbuf.subarray(L-2048),AC.sampleRate);if(f)M.votes.push(Math.round(69+12*Math.log2(f/440)));
