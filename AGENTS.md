@@ -34,8 +34,9 @@ Changing how the screen looks means updating them too.
 
 ## Layout
 
-The client is one file, `public/index.html`, with no build step and no dependencies beyond web fonts.
-The server is `server.mjs`, plain Node with no dependencies; keep it that way unless a requirement cannot be met without one.
+The client is `public/index.html`, with no build step and no dependencies beyond web fonts.
+Its logic that needs no browser (notes and tracks, mastery, selection, guided progression and save merging) is in `public/logic.js`, a module the page and the tests both load; the rest of the script is the page's own wiring, and calls that logic with the save `S` it works on.
+The server is plain Node with no dependencies, `app.mjs` building it and `server.mjs` starting it; keep it that way unless a requirement cannot be met without one.
 Use npm, never another package manager.
 
 ## Persisted formats
@@ -57,7 +58,9 @@ Add `?debug` to the page address to log mic onsets, pitch frames and emitted not
 npm run check
 ```
 
-parses the server and the client's script and checks the spec links.
+parses the server and the client's script, checks the spec links and runs the tests; `npm test` runs the tests alone.
+The tests use Node's own runner, with no dependencies: `test/api.test.mjs` runs the server in process with a clock it can move, and `test/merge.test.mjs` and `test/practice.test.mjs` exercise `public/logic.js`.
+A change to behaviour comes with a test of it.
 
 ## Deploying
 
