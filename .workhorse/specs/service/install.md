@@ -26,11 +26,10 @@ The manifest MUST give a theme colour and a background colour, each taken from t
 
 The manifest MUST name an icon 192 pixels square and an icon 512 pixels square.
 Each icon MUST show the keys from C up to and including E, with the white keys drawn in black and the black keys drawn in white.
-Each icon's keys MUST lie within the central safe area, so that the keys stay whole when a platform crops the icon to its own shape.
-Each icon MUST sit on a white ground.
+Each icon MUST have a transparent ground around its keys.
 
 > [!NOTE]
-> A dark ground would hide the black keys, which are the icon's subject.
+> A transparent ground lets the platform set the icon against its own background, so the keys read on a light or a dark one.
 
 ## Installing
 
@@ -38,11 +37,12 @@ Chrome on Android MUST offer to install Keypr to the home screen.
 
 ## iOS
 
-Safari on iOS MUST add Keypr to the home screen with an icon of the same design as the manifest's icons.
+Safari on iOS MUST add Keypr to the home screen with an icon showing the same keys on an opaque white ground.
 The page MUST name that icon in its head.
 
 > [!NOTE]
 > Safari on iOS ignores the icons in the manifest and reads its own icon link instead.
+> The opaque ground keeps the keys legible on any home screen colour.
 
 ## Offline use
 
