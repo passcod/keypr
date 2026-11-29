@@ -30,6 +30,7 @@ h1{font-size:clamp(24px,4vw,34px);line-height:1.05;margin:0;text-wrap:balance}
 .w{flex:1 0 34px;background:#fbfbfa;border:1px solid #9aa0a8;border-left:0;border-radius:0 0 6px 6px;position:relative;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;font-size:13px;color:#6b7078}
 .w:first-child{border-left:1px solid #9aa0a8}
 .b{position:absolute;top:0;height:60%;background:#1c1d21;border-radius:0 0 5px 5px;z-index:2;box-shadow:0 2px 0 #000}
+#kb.off{pointer-events:none;opacity:.7}
 .w.ok,.b.ok{background:var(--ok)}.w.bad,.b.bad{background:var(--bad)}
 .w.ok,.w.bad{color:#fff}
 .band{background:var(--band);border-radius:14px;padding:16px;margin-top:18px}
@@ -146,7 +147,8 @@ function flash(m,cls){const el=document.querySelector(`#kb [data-m="${m}"]`);if(
 // --- sound
 let AC=null;function sound(m){if(S.set.sound!=='1'||micOn)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const f=440*2**((m-69)/12),t=AC.currentTime,g=AC.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.28,t+.008);g.gain.exponentialRampToValueAtTime(.001,t+1.4);g.connect(AC.destination);for(const[type,mul,v]of[['triangle',1,1],['sine',2,.3]]){const o=AC.createOscillator(),og=AC.createGain();o.type=type;o.frequency.value=f*mul;og.gain.value=v;o.connect(og).connect(g);o.start(t);o.stop(t+1.5)}}catch(e){}}
 // --- microphone pitch detection (McLeod NSDF), onset-gated
-let micOn=false,an=null,mbuf=null,nsdf=null;
+let micOn=false,midiOn=false,an=null,mbuf=null,nsdf=null;
+const kbLock=()=>$('kb').classList.toggle('off',micOn||midiOn);
 function pitch(b,sr){const N=b.length,minL=Math.floor(sr/2200),maxL=Math.min(N>>1,Math.ceil(sr/60));if(!nsdf||nsdf.length<maxL+2)nsdf=new Float32Array(maxL+2);
  for(let t=minL;t<=maxL;t++){let ac=0,m=0;for(let i=0,e=N-t;i<e;i++){const a=b[i],c=b[i+t];ac+=a*c;m+=a*a+c*c}nsdf[t]=m?2*ac/m:0}
  const peaks=[];let neg=false,best=-1,bt=0;for(let t=minL;t<=maxL;t++){const v=nsdf[t];if(v<=0){if(best>0)peaks.push([bt,best]);neg=true;best=-1;continue}if(neg&&v>best){best=v;bt=t}}if(best>0)peaks.push([bt,best]);
@@ -161,7 +163,7 @@ function micLoop(){if(!micOn)return;requestAnimationFrame(micLoop);an.getFloatTi
  if(ks.length&&(c[ks[0]]>=3||age>260)){const m=+ks[0];M.done=true;M.heard=nm(m);play(m)}}
 const nm=m=>{const pc=((m%12)+12)%12,o=Math.floor(m/12)-1,i=SEMI.indexOf(pc);return i>=0?LET[i]+o:LET[SEMI.indexOf(pc-1)]+'♯'+o};
 const M={floor:.01,prev:0,on:0,votes:[],done:true,f:0,frame:0,heard:''};
-$('micBtn').addEventListener('click',async()=>{const st=$('micSt'),b=$('micBtn');if(micOn){micOn=false;M.stream&&M.stream.getTracks().forEach(t=>t.stop());b.textContent='Listen with mic';st.textContent='Mic off.';return}
+$('micBtn').addEventListener('click',async()=>{const st=$('micSt'),b=$('micBtn');if(micOn){micOn=false;M.stream&&M.stream.getTracks().forEach(t=>t.stop());b.textContent='Listen with mic';st.textContent='Mic off.';kbLock();return}
  try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('no getUserMedia (needs HTTPS)');
   // create and resume the context inside the tap, before any await: iOS keeps it suspended otherwise
   AC=AC||new (window.AudioContext||window.webkitAudioContext)();const resumed=AC.resume();
@@ -169,10 +171,10 @@ $('micBtn').addEventListener('click',async()=>{const st=$('micSt'),b=$('micBtn')
   const src=AC.createMediaStreamSource(M.stream);an=AC.createAnalyser();an.fftSize=4096;src.connect(an);
   // some Safari versions only pull audio through nodes that reach the destination
   const mute=AC.createGain();mute.gain.value=0;an.connect(mute).connect(AC.destination);
-  mbuf=new Float32Array(an.fftSize);M.frame=0;M.heard='';micOn=true;b.textContent='Stop listening';micLoop()}
+  mbuf=new Float32Array(an.fftSize);M.frame=0;M.heard='';micOn=true;kbLock();b.textContent='Stop listening';micLoop()}
  catch(e){st.textContent='Mic failed: '+(e&&(e.name||e.message)||e)+(e&&e.name&&e.message?' ('+e.message+')':'')}});
 // --- MIDI
-$('midiBtn').addEventListener('click',async()=>{const st=$('midiSt');if(!navigator.requestMIDIAccess){st.textContent='This browser has no Web MIDI (iPhone/iPad never do). Tap the on-screen keys.';return}try{const acc=await navigator.requestMIDIAccess();const hook=()=>{let n=0;acc.inputs.forEach(i=>{i.onmidimessage=e=>{const[s,no,v]=e.data;if((s&240)===144&&v>0)play(no)};n++});st.textContent=n?`Listening to ${n} MIDI input${n>1?'s':''}.`:'No MIDI device found. Plug it in and press Connect again.'};hook();acc.onstatechange=hook}catch(e){st.textContent='MIDI is blocked in this viewer. Open the standalone file in Chrome or Edge to use it.'}});
+$('midiBtn').addEventListener('click',async()=>{const st=$('midiSt');if(!navigator.requestMIDIAccess){st.textContent='This browser has no Web MIDI (iPhone/iPad never do). Tap the on-screen keys.';return}try{const acc=await navigator.requestMIDIAccess();const hook=()=>{let n=0;acc.inputs.forEach(i=>{i.onmidimessage=e=>{const[s,no,v]=e.data;if((s&240)===144&&v>0)play(no)};n++});midiOn=n>0;kbLock();st.textContent=n?`Listening to ${n} MIDI input${n>1?'s':''}.`:'No MIDI device found. Plug it in and press Connect again.'};hook();acc.onstatechange=hook}catch(e){st.textContent='MIDI is blocked in this viewer. Open the standalone file in Chrome or Edge to use it.'}});
 // --- UI
 function stats(){$('sN').textContent=sess.n;$('sA').textContent=sess.n?Math.round(sess.c/sess.n*100)+'%':'–';$('sT').textContent=sess.c?(sess.t/sess.c/1000).toFixed(2)+' s':'–';$('sP').textContent=pool().length;renderProgress()}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
