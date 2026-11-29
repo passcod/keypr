@@ -524,6 +524,15 @@ describe('selection', () => {
     assert.equal(pick(fresh(), ['t:C4'], 't:C4'), 't:C4');
   });
 
+  test('a pick avoids the pitch class of the note it avoids, in any octave', () => {
+    const S = fresh();
+    const rand = seeded(9);
+    const list = ['t:C4', 't:C5', 't:D4'];
+    for (let i = 0; i < 300; i++) assert.equal(pick(S, list, 't:C4', rand), 't:D4');
+    const two = ['t:C4', 't:C5'];
+    assert.ok(two.includes(pick(S, two, 't:C4', rand)), 'a pool with only that pitch class still picks from it');
+  });
+
   test('every note in a pool is reachable', () => {
     const S = fresh();
     introduceAll(S);
@@ -561,21 +570,24 @@ describe('cards', () => {
     assert.equal(clefs.size, 2, 'both clefs come up as first notes');
   });
 
-  test('no note follows itself on a card', () => {
-    const S = custom(fresh(), {len: '6'});
+  test('no note follows one of its pitch class on a card, octaves included', () => {
+    const S = custom(fresh(), {len: '6', clef: 't'});
+    S.unl.t = 8;
     introduceAll(S);
     const rand = seeded(3);
+    const pc = k => parse(k).m % 12;
     for (let i = 0; i < 300; i++) {
       const items = compose(S, null, rand);
-      for (let j = 1; j < items.length; j++) assert.notEqual(items[j], items[j - 1]);
+      for (let j = 1; j < items.length; j++) assert.notEqual(pc(items[j]), pc(items[j - 1]));
     }
   });
 
-  test('the first note differs from the previous card\'s last note where the pool offers another', () => {
+  test('the first note differs in pitch class from the previous card\'s last note where the pool offers another', () => {
     const S = fresh();
+    S.unl.t = 8;
     introduceAll(S);
     const rand = seeded(11);
-    for (let i = 0; i < 300; i++) assert.notEqual(compose(S, 't:C4', rand)[0], 't:C4');
+    for (let i = 0; i < 300; i++) assert.notEqual(parse(compose(S, 't:C5', rand)[0]).m % 12, 0);
   });
 
   test('a one-note pool can only repeat', () => {
