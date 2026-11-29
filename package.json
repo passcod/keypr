@@ -4,7 +4,10 @@
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
-    "dev": "DATA_DIR=./data PORT=8080 node server.mjs"
+    "dev": "DATA_DIR=./data PORT=8080 node server.mjs",
+    "check": "node --check server.mjs && node scripts/check-client.mjs && node scripts/check-spec-links.mjs"
   },
-  "engines": {"node": ">=24"}
+  "engines": {
+    "node": ">=24"
+  }
 }

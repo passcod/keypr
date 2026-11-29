@@ -74,6 +74,7 @@ const withLock = (id, fn) => {
   return run;
 };
 
+// spec: API#saves
 async function api(req, res, url) {
   const ip = req.headers['fly-client-ip'] || req.socket.remoteAddress || '?';
   const parts = url.pathname.split('/').filter(Boolean).slice(1);
@@ -137,6 +138,7 @@ async function api(req, res, url) {
   return send(res, 404, {error: 'not found'});
 }
 
+// spec: API#static-files
 async function serveStatic(req, res, url) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'method not allowed');
   let rel = normalize(decodeURIComponent(url.pathname)).replace(/^([/\\])+/, '');
