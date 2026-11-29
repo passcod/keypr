@@ -138,7 +138,7 @@ function drawStaff(){const svg=$('staff');if(!card){svg.innerHTML='';return}cons
   if(card.ghost&&card.ghost.i===i){const gm=card.ghost.m,o=Math.floor(gm/12)-1,pc=gm%12,li=SEMI.indexOf(pc)>=0?SEMI.indexOf(pc):SEMI.indexOf(pc-1),a=SEMI.indexOf(pc)>=0?0:1;h+=`<g opacity=".8">${head(x+(n>1?0:34),{d:o*7+li,a},bad,'')}</g>`}});
  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('preserveAspectRatio','xMinYMid meet');svg.innerHTML=h}
 // --- keyboard
-let kbRange='';function buildKb(){const ms=pool().map(k=>parse(k).m);if(!ms.length)return;let lo=Math.min(...ms),hi=Math.max(...ms);lo=Math.min(lo,60)-2;hi=Math.max(hi,60)+2;lo=lo-((lo%12)+12)%12;hi=hi-(hi%12)+11;if(hi-lo<35){hi=lo+35}const key=lo+'-'+hi+S.set.labels;if(key===kbRange)return;kbRange=key;
+let kbRange='',kbLo=0,kbHi=127;function buildKb(){const ms=pool().map(k=>parse(k).m);if(!ms.length)return;let lo=Math.min(...ms),hi=Math.max(...ms);lo=Math.min(lo,60)-2;hi=Math.max(hi,60)+2;lo=lo-((lo%12)+12)%12;hi=hi-(hi%12)+11;if(hi-lo<35){hi=lo+35}const key=lo+'-'+hi+S.set.labels;if(key===kbRange)return;kbRange=key;kbLo=lo;kbHi=hi;
  const kb=$('kb');let w='',bl='',wi=0;const nW=[];for(let m=lo;m<=hi;m++)if(SEMI.includes(m%12))nW.push(m);
  for(let m=lo;m<=hi;m++){const pc=m%12;if(SEMI.includes(pc)){const L=LET[SEMI.indexOf(pc)],o=Math.floor(m/12)-1;const lab=S.set.labels==='all'?L+(pc===0?o:''):S.set.labels==='c'&&pc===0?'C'+o:'';w+=`<div class="w" data-m="${m}">${lab}</div>`;wi++}else{bl+=`<div class="b" data-m="${m}" style="left:calc(${wi}/${nW.length}*100% - ${100/nW.length*0.3}%);width:${100/nW.length*.6}%"></div>`}}
  kb.innerHTML=w+bl;kb.style.minWidth=(nW.length*34)+'px';requestAnimationFrame(()=>{const kw=$('kbwrap');kw.scrollLeft=(kw.scrollWidth-kw.clientWidth)/2})}
@@ -155,14 +155,15 @@ function pitch(b,sr){const N=b.length,minL=Math.floor(sr/2200),maxL=Math.min(N>>
  if(!peaks.length)return null;const top=Math.max(...peaks.map(p=>p[1]));if(top<.6)return null;const [t]=peaks.find(p=>p[1]>=.88*top);
  const a=nsdf[t-1]||0,c=nsdf[t+1]||0,d=a-2*nsdf[t]+c,sh=d?.5*(a-c)/d:0;return sr/(t+sh)}
 function micLoop(){if(!micOn)return;requestAnimationFrame(micLoop);an.getFloatTimeDomainData(mbuf);const now=performance.now(),L=mbuf.length;let r=0;for(let i=L-1024;i<L;i++)r+=mbuf[i]*mbuf[i];r=Math.sqrt(r/1024);
- const th=[0,.0025,.0012,.0006][+S.set.mic]||.0012;if(!(M.frame++%6))$('micSt').textContent='Listening ('+AC.state+') level '+(r*1000).toFixed(1)+' / needs '+(Math.max(th,M.floor*3)*1000).toFixed(1)+(M.heard?' · Heard '+M.heard:'');M.floor=Math.min(r,M.floor*1.002+1e-5);
- if(r>th&&r>M.floor*3&&r>M.prev*1.5&&now-M.on>120){M.on=now;M.votes=[];M.log=[];M.done=false;console.log('[mic] onset',{rms:+r.toFixed(5),floor:+M.floor.toFixed(5),th})}M.prev=r*.6+M.prev*.4;
+ const th=[0,.0025,.0012,.0006][+S.set.mic]||.0012;if(!(M.frame++%6))$('micSt').textContent='Listening ('+AC.state+') level '+(r*1000).toFixed(1)+' / needs '+(Math.max(th,M.floor*3)*1000).toFixed(1)+(M.heard?' · Heard '+M.heard:'');if(r>0)M.floor=Math.min(r,M.floor*1.002+1e-5);
+ if(r>th&&r>M.floor*3&&r>M.env*2&&now-M.on>200){M.on=now;M.votes=[];M.log=[];M.done=false;console.log('[mic] onset',{rms:+r.toFixed(5),floor:+M.floor.toFixed(5),th})}M.env=Math.max(r,M.env*.985);
  const age=now-M.on;if(M.done||age<45)return;if(age>320){M.done=true;return}M.f^=1;if(M.f)return;
  const f=pitch(mbuf.subarray(L-2048),AC.sampleRate);console.log('[mic] frame',{age:Math.round(age),f:f&&+f.toFixed(1),midi:f&&Math.round(69+12*Math.log2(f/440)),rms:+r.toFixed(5),sr:AC.sampleRate});if(f){M.votes.push(Math.round(69+12*Math.log2(f/440)));M.log.push(Math.round(f))}
  const c={};M.votes.forEach(x=>c[x]=(c[x]||0)+1);const ks=Object.keys(c).sort((x,y)=>c[y]-c[x]);
- if(ks.length&&(c[ks[0]]>=3||age>260)){const m=+ks[0];M.done=true;console.log('[mic] emit',nm(m),{votes:M.votes.slice(),age:Math.round(age)});M.heard=nm(m)+' ['+M.log.join(' ')+' Hz]';play(m)}}
+ const top=ks.length?c[ks[0]]:0;
+ if(top>=3||(top>=2&&(ks.length===1||age>260))){const m=+ks[0];M.done=true;if(m<kbLo||m>kbHi){console.log('[mic] ignored out of range',nm(m));return}console.log('[mic] emit',nm(m),{votes:M.votes.slice(),age:Math.round(age)});M.heard=nm(m)+' ['+M.log.join(' ')+' Hz]';play(m)}}
 const nm=m=>{const pc=((m%12)+12)%12,o=Math.floor(m/12)-1,i=SEMI.indexOf(pc);return i>=0?LET[i]+o:LET[SEMI.indexOf(pc-1)]+'♯'+o};
-const M={floor:.01,prev:0,on:0,votes:[],log:[],done:true,f:0,frame:0,heard:''};
+const M={floor:.01,env:0,on:0,votes:[],log:[],done:true,f:0,frame:0,heard:''};
 $('micBtn').addEventListener('click',async()=>{const st=$('micSt'),b=$('micBtn');if(micOn){micOn=false;M.stream&&M.stream.getTracks().forEach(t=>t.stop());b.textContent='Listen with mic';st.textContent='Mic off.';kbLock();return}
  try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('no getUserMedia (needs HTTPS)');
   // create and resume the context inside the tap, before any await: iOS keeps it suspended otherwise
