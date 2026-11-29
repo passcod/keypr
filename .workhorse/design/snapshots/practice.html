@@ -1,12 +1,16 @@
+<!-- snapshot: Practice screen, guided mode, first visit -->
+<!-- captured: public/index.html at commit 28b41c4, 2026-11-29 -->
 <!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Keypr</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&amp;display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Music&amp;text=%F0%9D%84%9E%F0%9D%84%A2%E2%99%AF%E2%99%AD&amp;display=block">
-<style>
+<title>Practice screen, guided mode, first visit</title>
+
+
+
+<style>@font-face{font-family:'Atkinson Hyperlegible';font-style:normal;font-weight:400;font-display:swap;src:url(../assets/fonts/atkinson-hyperlegible-400.woff2) format('woff2')}
+@font-face{font-family:'Atkinson Hyperlegible';font-style:normal;font-weight:700;font-display:swap;src:url(../assets/fonts/atkinson-hyperlegible-700.woff2) format('woff2')}
+@font-face{font-family:'Noto Music';font-style:normal;font-weight:400;font-display:block;src:url(../assets/fonts/noto-music-glyphs.woff2) format('woff2');unicode-range:U+266D,U+266F,U+1D11E,U+1D122}</style><style>
 /* VOICE: a quiet practice tool, like a keybr session for the stave — no fuss, just the next card.
    IDEA: a sheet of manuscript paper resting on a piano's fallboard.
    PICTURE: the stave with the current card, large, directly above a playable keyboard.
@@ -98,7 +102,7 @@ button:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
   <section class="band">
     <h2>Mastery map</h2>
     <p class="note" style="margin-top:-4px">A new note unlocks when every unlocked note has 5+ tries, 85%+ first-try accuracy and an average under your target time. Weak and overdue notes come up more often.</p>
-    <div id="progress"><h2 style="font-size:17px">Treble <span class="note" style="font-weight:400">5 of 19 unlocked</span></h2><div class="tiles"><div class="tile" style="border-color:var(--ok)">C4<small>97% · 1.3s</small><div class="bar"><i style="width:100%"></i></div></div><div class="tile" style="border-color:var(--ok)">E4<small>94% · 1.7s</small><div class="bar"><i style="width:100%"></i></div></div><div class="tile" style="border-color:var(--ok)">G4<small>90% · 2.1s</small><div class="bar"><i style="width:100%"></i></div></div><div class="tile" style="border-color:var(--line)">D4<small>78% · 2.6s</small><div class="bar"><i style="width:87%"></i></div></div><div class="tile" style="border-color:var(--line)">F4<small>67% · 3.4s</small><div class="bar"><i style="width:39%"></i></div></div><div class="tile lock">A4<small>locked</small></div><div class="tile lock">B4<small>locked</small></div><div class="tile lock">C5<small>locked</small></div><div class="tile lock">D5<small>locked</small></div><div class="tile lock">E5<small>locked</small></div><div class="tile lock">F5<small>locked</small></div><div class="tile lock">G5<small>locked</small></div><div class="tile lock">B3<small>locked</small></div><div class="tile lock">A3<small>locked</small></div><div class="tile lock">A5<small>locked</small></div><div class="tile lock">B5<small>locked</small></div><div class="tile lock">C6<small>locked</small></div><div class="tile lock">G3<small>locked</small></div><div class="tile lock">F3<small>locked</small></div></div><p class="next">Next up: A4, once all 5 are mastered (3 are now).</p></div>
+    <div id="progress"><h2 style="font-size:17px">Treble <span class="note" style="font-weight:400">5 of 19 unlocked</span></h2><div class="tiles"><div class="tile" style="border-color:var(--line)">C4<small>new</small><div class="bar"><i style="width:0%"></i></div></div><div class="tile" style="border-color:var(--line)">E4<small>new</small><div class="bar"><i style="width:0%"></i></div></div><div class="tile" style="border-color:var(--line)">G4<small>new</small><div class="bar"><i style="width:0%"></i></div></div><div class="tile" style="border-color:var(--line)">D4<small>new</small><div class="bar"><i style="width:0%"></i></div></div><div class="tile" style="border-color:var(--line)">F4<small>new</small><div class="bar"><i style="width:0%"></i></div></div><div class="tile lock">A4<small>locked</small></div><div class="tile lock">B4<small>locked</small></div><div class="tile lock">C5<small>locked</small></div><div class="tile lock">D5<small>locked</small></div><div class="tile lock">E5<small>locked</small></div><div class="tile lock">F5<small>locked</small></div><div class="tile lock">G5<small>locked</small></div><div class="tile lock">B3<small>locked</small></div><div class="tile lock">A3<small>locked</small></div><div class="tile lock">A5<small>locked</small></div><div class="tile lock">B5<small>locked</small></div><div class="tile lock">C6<small>locked</small></div><div class="tile lock">G3<small>locked</small></div><div class="tile lock">F3<small>locked</small></div></div><p class="next">Next up: A4, once all 5 are mastered (0 are now).</p></div>
     <details style="margin:8px 0"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center">Devices and backup</summary>
       <p class="note" id="sync">Saved to the server.</p>
       <div class="row"><span>Add a device</span><button id="pairBtn">Show pairing code</button><b id="pairCode" style="font:700 24px ui-monospace,monospace;letter-spacing:.15em"></b><span id="pairSt" class="note" style="width:auto;margin:0"></span></div>

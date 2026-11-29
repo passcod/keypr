@@ -33,7 +33,7 @@ A key lit by a hit or a miss takes `--ok` or `--bad` with white label text.
 
 ## Type
 
-- Atkinson Hyperlegible, 400 and 700, from Google Fonts, falling back to `system-ui`.
+- Atkinson Hyperlegible, 400 and 700, from Google Fonts (copies in `assets/fonts/`), falling back to `system-ui`.
 - Body text is 16 px at 1.5 line height.
 - The title is `clamp(24px, 4vw, 34px)`, tight and balanced.
 - Band headings are 20 px, and map sub-headings 17 px.
@@ -100,13 +100,19 @@ There are no exclamation marks and no celebration beyond the banner.
 
 ## Snapshots
 
-`snapshots/` holds faithful captures of the shipped screen, with the real CSS and markup, as standalone HTML that needs only the web fonts.
+`snapshots/` holds faithful captures of the shipped screen, with the real CSS and markup, as standalone HTML with no script.
+Each opens with a `<!-- snapshot: … -->` comment naming the state and a `<!-- captured: … -->` comment recording the source and commit.
+The fonts are stored under `assets/fonts/` (the product loads the same files from Google Fonts), so a snapshot renders identically offline.
 Start a mockup from the snapshot that covers the screen, then change only what the work changes.
 
 | snapshot | state |
 | --- | --- |
-| `practice.html` | guided mode, one-note card, microphone-first, keyboard hidden |
+| `practice.html` | guided mode, first visit, microphone-first, keyboard hidden |
 | `practice-keyboard.html` | the same with the on-screen keyboard shown |
-| `practice-custom.html` | custom practice, bass and treble, four-note cards, all key labels |
+| `practice-keyboard-miss.html` | three-note card part-way through, first note hit, a wrong key shown as a red ghost head and a red key |
+| `practice-keyboard-miss-dark.html` | the same in the dark theme |
+| `practice-custom.html` | custom practice, treble and bass, four-note cards, all key labels |
+| `practice-custom-unlocked.html` | custom practice with sharps and flats unlocked and the mastery map filled in |
+| `devices-and-backup.html` | the devices and backup panel open, showing a pairing code |
 
-Regenerate a snapshot when the screen's look changes, by running the app, setting the state through local storage keys `ndrill` and `ndrill-dev`, and saving the page's markup without its script.
+Regenerate the snapshots when the screen's look changes: run the page in a browser with the local storage keys `ndrill` and `ndrill-dev` set to the state wanted, a fixed random seed so the same card is drawn each time, and the API stubbed, then save the document without its scripts and with the font faces pointing at `assets/fonts/`.
